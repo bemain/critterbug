@@ -1,0 +1,227 @@
+# /// script
+# dependencies = ["numpy", "pillow", "scipy"]
+# ///
+"""Cut the generated 2.5D pieces out of their flat grey backgrounds, split sheets into pieces, make ground tiles, and
+write the ones the game uses into this folder. See README.md.
+
+usage: uv run assets/painted/cut.py "Generated images/2_5D"
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+src, out = Path(sys.argv[1]), Path(__file__).parent
+MAX = 1024
+# Lossy WebP keeps alpha lossless and is about a ninth of the PNG size; the sources are JPEGs, and the painterly
+# filter hides the difference.
+QUALITY = 90
+
+
+def write(im, name):
+    im.save(out / f"{name}.webp", quality=QUALITY, method=6)
+    print(name, im.size)
+
+
+def load(name):
+    return np.asarray(Image.open(src / name).convert("RGB")).astype(np.float32) / 255.0
+
+
+def bg_of(img):
+    """The background grey: the image's border."""
+    b = np.concatenate([img[:12].reshape(-1, 3), img[-12:].reshape(-1, 3), img[:, :12].reshape(-1, 3), img[:, -12:].reshape(-1, 3)])
+    return np.median(b, axis=0)
+
+
+def unmix(img, a, bg):
+    a3 = np.clip(a, 1e-3, 1)[..., None]
+    c = (img - (1 - a3) * bg) / a3
+    return np.clip(c, 0, 1)
+
+
+def alpha_hard(img, lo=0.035, hi=0.11, fill=True):
+    """Sharp-edged painted props: soft key on colour distance, then fill the inside so pale parts stay solid."""
+    bg = bg_of(img)
+    d = np.linalg.norm(img - bg, axis=2)
+    a = np.clip((d - lo) / (hi - lo), 0, 1)
+    if not fill:
+        return a, bg
+    closed = ndimage.binary_closing(a > 0.5, iterations=4)
+    # Fill only small holes (pale paint inside the piece); big enclosed gaps, like the grey between stems, stay open.
+    holes, n = ndimage.label(ndimage.binary_fill_holes(closed) & ~closed)
+    sizes = ndimage.sum(np.ones_like(holes), holes, range(1, n + 1))
+    small = np.isin(holes, 1 + np.nonzero(sizes < img.shape[0] * img.shape[1] * 0.0004)[0])
+    solid = ndimage.binary_erosion(closed | small, iterations=3)
+    a = np.maximum(a, solid.astype(np.float32))
+    return a, bg
+
+
+def alpha_soft(img):
+    """Blurred dark foreground: alpha is how far a pixel is from the grey, relative to the darkest leaves."""
+    bg = bg_of(img)
+    d = np.linalg.norm(img - bg, axis=2)
+    a = np.clip(d / np.percentile(d, 99.5), 0, 1)
+    a = np.clip((a - 0.25) / 0.75, 0, 1) ** 1.3
+    return a, bg
+
+
+def clean(rgb, a, erode=1, solid=0.9):
+    """Remove the pale fringe: erode the alpha (the generator paints a light halo a pixel or two wide), then give
+    every pixel that isn't solid the colour of the nearest solid one. Edge pixels lose the grey mixed into them, and
+    transparent pixels carry edge colours, so filtering and mipmaps never pull grey or white into the edge."""
+    if erode:
+        a = np.minimum(a, ndimage.grey_erosion(a, size=(2 * erode + 1, 2 * erode + 1)))
+    inner = a >= solid
+    if inner.any():
+        iy, ix = ndimage.distance_transform_edt(~inner, return_distances=False, return_indices=True)
+        rgb = np.where(inner[..., None], rgb, rgb[iy, ix])
+    return rgb, a
+
+
+def save(rgb, a, name, pad=8, fade=0.0, size=MAX, erode=1, mask=None):
+    """fade: soften the bottom of the piece over this fraction of its height, so upright cards meet the ground.
+    erode: pixels of alpha to trim off the edge (0 for soft, blurred pieces). mask: a function of the cleaned colour
+    giving the player-colour part (0..1), saved beside the piece as <name>_m. Returns the mean brightness of the
+    masked part when there is a mask."""
+    rgb, a = clean(rgb, a, erode)
+    ys, xs = np.nonzero(a > 0.02)
+    if fade:
+        top, bottom = ys.min(), ys.max()
+        span = max((bottom - top) * fade, 1)
+        rows = np.arange(a.shape[0], dtype=np.float32)[:, None]
+        # A ragged base: the fade starts at a different height in each column, so a scissored card ends like roots.
+        rng = np.random.default_rng(58)
+        jag = ndimage.gaussian_filter1d(rng.random(a.shape[1]), sigma=a.shape[1] / 120, mode="wrap")
+        jag = (jag - jag.min()) / max(np.ptp(jag), 1e-6)
+        ramp = np.clip((bottom - rows - jag[None, :] * span * 1.2) / span, 0, 1)
+        a = a * ramp ** 0.7
+    y0, y1 = max(ys.min() - pad, 0), min(ys.max() + pad, a.shape[0])
+    x0, x1 = max(xs.min() - pad, 0), min(xs.max() + pad, a.shape[1])
+    # Colour and alpha are resized apart: resizing RGBA together premultiplies, which darkens the bled edge colours.
+    rgb_im = Image.fromarray((rgb[y0:y1, x0:x1] * 255).astype(np.uint8), "RGB")
+    a_im = Image.fromarray((a[y0:y1, x0:x1] * 255).astype(np.uint8), "L")
+    w, h = rgb_im.size
+    k = min(1.0, size / max(w, h))
+    target = (max(1, round(w * k)), max(1, round(h * k)))
+    im = rgb_im.resize(target, Image.LANCZOS)
+    im.putalpha(a_im.resize(target, Image.LANCZOS))
+    write(im, name)
+    if mask is None:
+        return None
+    m = mask(rgb[y0:y1, x0:x1]) * (a[y0:y1, x0:x1] > 0.02)
+    write(Image.fromarray((m * 255).astype(np.uint8), "L").resize(target, Image.LANCZOS), f"{name}_m")
+    sel = m > 0.5
+    return float(luma(rgb[y0:y1, x0:x1])[sel].mean()) if sel.any() else 0.0
+
+
+def pieces(name, prefix, min_area=4000, join=25, fade=0.0, lo=0.035, hi=0.11, fill=True, bottom=False, mask=None,
+        keep=None):
+    """bottom: keep only the bottom row of a two-row sheet, cut at the emptiest band of rows in its middle. keep: the
+    piece numbers to write (all when None); the rest keep their place in the numbering. Returns what save() returned
+    for each piece written."""
+    img = load(name)
+    a, bg = alpha_hard(img, lo, hi, fill)
+    if bottom:
+        # The sheet's two rows don't fill it, so look for the gap only between its first and last painted rows.
+        used = np.nonzero((a > 0.3).sum(axis=1))[0]
+        top, span = used[0], used[-1] - used[0]
+        rows = (a > 0.3).sum(axis=1)[top + span // 4: top + span * 3 // 4]
+        cut = top + span // 4 + int(np.argmin(ndimage.uniform_filter1d(rows.astype(np.float32), 15)))
+        a[:cut] = 0
+    rgb = unmix(img, a, bg)
+    lab, n = ndimage.label(ndimage.binary_dilation(a > 0.3, iterations=join))
+    found = []
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        part = lab[sl] == i + 1
+        if part.sum() < min_area:
+            continue
+        found.append((sl[0].start, sl[1].start, sl, part))
+    # Reading order: rows top to bottom, then left to right.
+    found.sort(key=lambda f: (round(f[0] / 400), f[1]))
+    results = []
+    for k, (_, _, sl, part) in enumerate(found):
+        if keep is not None and k + 1 not in keep:
+            continue
+        sub_a = np.zeros_like(a)
+        sub_a[sl] = a[sl] * part
+        results.append(save(rgb, sub_a, f"{prefix}{k + 1}", fade=fade, mask=mask))
+    return results
+
+
+def luma(rgb):
+    return rgb @ np.array([0.3, 0.59, 0.11], dtype=np.float32)
+
+
+def hsv(rgb):
+    """Hue in degrees, saturation and value, per pixel."""
+    mx, mn = rgb.max(axis=2), rgb.min(axis=2)
+    d = np.maximum(mx - mn, 1e-6)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+    return h, (mx - mn) / np.maximum(mx, 1e-6), mx
+
+
+def hue_mask(lo, hi, sat=0.25, val=0.0):
+    """Pixels whose hue lies in [lo, hi] (wrapping past 360), soft in saturation and value."""
+    def f(rgb):
+        h, s, v = hsv(rgb)
+        inside = ((h - lo) % 360) <= ((hi - lo) % 360)
+        return inside * np.clip((s - sat) / 0.1, 0, 1) * np.clip((v - val) / 0.08, 0, 1)
+    return f
+
+
+def single(name, prefix, fade=0.0):
+    img = load(name)
+    a, bg = alpha_hard(img)
+    save(unmix(img, a, bg), a, prefix, fade=fade)
+
+
+def tile(name, prefix):
+    """The image as given, downscaled; the ground shader hides a tile's seams with mirrored repeats."""
+    im = Image.open(src / name).convert("RGB")
+    im.thumbnail((2048, 2048), Image.LANCZOS)
+    write(im, prefix)
+
+
+# Upright cards: plants, mushrooms, boulders and pebbles, lanterns and glowing mushrooms.
+pieces("P6.jpg", "boulder", fade=0.05)
+pieces("P7.jpg", "tall", fade=0.08)
+pieces("P8.jpg", "tuft", min_area=3000, join=12, fade=0.1, fill=False)
+single("P3.jpg", "mushrooms", fade=0.08)
+pieces("P4.jpg", "bit", min_area=1500, join=12, fade=0.15, lo=0.03, hi=0.07, fill=False, keep=range(1, 10))
+pieces("P9.jpg", "lantern", join=18, keep=[1, 2])
+pieces("P10.jpg", "glowcap", join=18)
+
+# Pieces laid flat over the ground.
+pieces("O1.jpg", "moss", min_area=3000, join=10)
+pieces("O2.jpg", "leaf", min_area=1500, join=8)
+pieces("O3.jpg", "edge", min_area=6000, join=6, keep=[1, 2, 3, 5])
+pieces("O4.jpg", "twig", min_area=2000, join=10)
+
+# Ground and rock tiles, the glowing back layer, and the blurred framing grass in front of the camera.
+tile("G3.jpg", "floor")
+tile("G4.jpg", "path")
+tile("Gemini_Generated_Image_72b1av72b1av72b1.jpg", "rockside")
+tile("R2.jpg", "rocktop")
+tile("B3.jpg", "back3")
+img = load("P5.jpg")
+a, bg = alpha_soft(img)
+save(unmix(img, a, bg), a, "front", erode=0)
+
+# The band: five walking views per creature, each with a player-colour mask. The mean brightness of each creature's
+# masked part goes into band.json, so the game can recolour it without changing its shading.
+BAND = {
+    "drumback": ("D2.jpg", False, hue_mask(340, 18, 0.35, 0.45)),
+    "tubabeetle": ("A1.jpg", False, hue_mask(290, 352, 0.22)),
+    "marimbug": ("A2.jpg", False, hue_mask(340, 18, 0.35, 0.45)),
+    "hornmoth": ("A3.jpg", True, hue_mask(70, 170, 0.05, 0.35)),
+}
+refs = {}
+for creature, (sheet, bottom, mask) in BAND.items():
+    lum = pieces(sheet, creature, join=18, bottom=bottom, mask=mask)
+    refs[creature] = sum(lum) / len(lum)
+(out / "band.json").write_text(json.dumps(refs, indent=1))
+print(refs)
