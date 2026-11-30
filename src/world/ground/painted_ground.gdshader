@@ -5,8 +5,8 @@ render_mode ambient_light_disabled, specular_disabled;
 // path and the edge. The painting keeps its brightness: the sun only tints it and darkens it where something casts
 // a shadow.
 
-uniform sampler2D moss : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D cobbles : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D moss : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D cobbles : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec2 moss_size = vec2(4.5, 4.5);
 uniform vec2 cobble_size = vec2(5.0, 2.73);
 uniform float path_width = 0.75;
