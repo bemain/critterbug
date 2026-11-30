@@ -9,20 +9,21 @@ class_name Band extends Node3D
 ## they walk or stand still.
 
 ## The camera's pitch, looking down, in degrees. It is low, so the giant grass reads as a forest.
-const CAMERA_PITCH := 35.0
+const CAMERA_PITCH := 32.0
 ## How far the camera is from the middle of the band when everyone is together, in units.
 const MIN_DISTANCE := 5.0
 ## How far the camera pulls back at most, in units.
-const MAX_DISTANCE := 10.0
+const MAX_DISTANCE := 7.5
 ## How much further back the camera goes for each unit the band spreads out.
-const DISTANCE_PER_SPREAD := 1.2
+const DISTANCE_PER_SPREAD := 0.85
 ## Half the most the band may spread, across (x) and in depth (z), in units. With the camera at
-## [constant MAX_DISTANCE] this keeps everyone inside a 16:9 frame; a narrower window keeps the
-## same width in view (see [method _fit_view]).
-const MAX_SPREAD := Vector2(4.5, 2.5)
+## [constant MAX_DISTANCE] this keeps everyone inside a 16:9 frame, the outermost character about
+## a twelfth of the screen from its edge; a narrower window keeps the same width in view (see
+## [method _fit_view]).
+const MAX_SPREAD := Vector2(3.0, 1.75)
 ## The aspect the spread was tuned for, and the camera's field of view across its height there.
 const BASE_ASPECT := 16.0 / 9.0
-const BASE_FOV := 75.0
+const BASE_FOV := 45.0
 ## How quickly the camera follows the band, per second.
 const CAMERA_FOLLOW := 5.0
 
