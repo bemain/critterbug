@@ -25,6 +25,8 @@
 [ext_resource type="PackedScene" uid="uid://cu4pnvl0bebke" path="res://assets/Stylized Nature Megakit/Rock_Medium_3.gltf" id="23_r"]
 [ext_resource type="PackedScene" uid="uid://b5y0crw32uw03" path="res://assets/Stylized Nature Megakit/CommonTree_1.gltf" id="24_r"]
 [ext_resource type="Script" path="res://src/world/area_exit.gd" id="exit_r"]
+[ext_resource type="Script" path="res://src/world/ground/painted_ground.gd" id="ground_script_r"]
+[ext_resource type="Material" path="res://src/world/ground/painted_ground.tres" id="ground_material_r"]
 [ext_resource type="PackedScene" path="res://src/world/Critter.tscn" id="critter_r"]
 [ext_resource type="Resource" path="res://dialogue/snail.dialogue" id="snail_dialogue_r"]
 
@@ -51,7 +53,7 @@ edge_fade = 0.4
 emission = Color(0.3328807, 0.33288068, 0.33288068, 1)
 
 [sub_resource type="PlaneMesh" id="Ground_mesh"]
-size = Vector2(12, 12)
+size = Vector2(17, 17)
 
 [sub_resource type="BoxShape3D" id="Ground_shape"]
 size = Vector3(12, 0.1, 12)
@@ -62,9 +64,12 @@ size = Vector3(0.1, 2, 12)
 [sub_resource type="BoxShape3D" id="Edge_z_shape"]
 size = Vector3(12, 2, 0.1)
 
-[sub_resource type="StandardMaterial3D" id="Ground_material"]
-albedo_color = Color(0.24705882, 0.3764706, 0, 1)
-metallic_specular = 0.2
+[sub_resource type="Curve3D" id="GroundPath_curve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -0.500, 0.000, -6.000, 0, 0, 0, 0, 0, 0, -0.450, 0.000, -4.659, 0, 0, 0, 0, 0, 0, -0.389, 0.000, -2.778, 0, 0, 0, 0, 0, 0, -0.303, 0.000, -0.566, 0, 0, 0, 0, 0, 0, -0.178, 0.000, 1.763, 0, 0, 0, 0, 0, 0, 0.000, 0.000, 4.000, 0, 0, 0, 0, 0, 0, 0.194, 0.000, 5.853, 0, 0, 0, 0, 0, 0, 0.422, 0.000, 7.822, 0, 0, 0, 0, 0, 0, 0.681, 0.000, 9.825, 0, 0, 0, 0, 0, 0, 0.967, 0.000, 11.778, 0, 0, 0, 0, 0, 0, 1.274, 0.000, 13.597, 0, 0, 0, 0, 0, 0, 1.600, 0.000, 15.200, 0, 0, 0, 0, 0, 0, 2.311, 0.000, 17.689, 0, 0, 0, 0, 0, 0, 3.111, 0.000, 19.644, 0, 0, 0, 0, 0, 0, 4.000, 0.000, 21.600, 0, 0, 0, 0, 0, 0, 4.772, 0.000, 23.200, 0, 0, 0, 0, 0, 0, 5.625, 0.000, 24.800, 0, 0, 0, 0, 0, 0, 6.466, 0.000, 26.400, 0, 0, 0, 0, 0, 0, 7.200, 0.000, 28.000, 0, 0, 0, 0, 0, 0, 7.970, 0.000, 30.133, 0, 0, 0, 0, 0, 0, 8.607, 0.000, 32.267, 0, 0, 0, 0, 0, 0, 9.200, 0.000, 34.400, 0, 0, 0, 0, 0, 0, 9.778, 0.000, 36.622, 0, 0, 0, 0, 0, 0, 10.311, 0.000, 38.844, 0, 0, 0, 0, 0, 0, 10.800, 0.000, 40.800, 0, 0, 0, 0, 0, 0, 11.475, 0.000, 42.750, 0, 0, 0, 0, 0, 0, 12.000, 0.000, 44.800, 0, 0, 0, 0, 0, 0, 12.166, 0.000, 46.544, 0, 0, 0, 0, 0, 0, 12.275, 0.000, 48.650, 0, 0, 0, 0, 0, 0, 12.347, 0.000, 50.631, 0, 0, 0, 0, 0, 0, 12.400, 0.000, 52.000),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 31
 
 [sub_resource type="Resource" id="TallGrass_inside"]
 script = ExtResource("4_r")
@@ -330,12 +335,18 @@ material = SubResource("Fog")
 transform = Transform3D(0.75926, -0.17032, 0.62811, 0, 0.96515, 0.26171, -0.65079, -0.19871, 0.73279, 6, 3.5, 8)
 current = true
 
+[node name="GroundPath" parent="." type="Path3D"]
+curve = SubResource("GroundPath_curve")
+
 [node name="Nature" parent="." type="Node3D"]
 transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 8, 0, 0, 0)
 
-[node name="Ground" parent="Nature" type="MeshInstance3D"]
+[node name="Ground" parent="Nature" type="MeshInstance3D" node_paths=PackedStringArray("path")]
 mesh = SubResource("Ground_mesh")
-surface_material_override/0 = SubResource("Ground_material")
+surface_material_override/0 = ExtResource("ground_material_r")
+script = ExtResource("ground_script_r")
+path = NodePath("../../GroundPath")
+walkable = Rect2(-48, -48, 96, 96)
 
 [node name="Body" parent="Nature/Ground" type="StaticBody3D"]
 

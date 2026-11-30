@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://src/world/ground/painted_ground.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bld1tr1pef0ew" path="res://assets/painted/floor.webp" id="2_moss"]
+[ext_resource type="Texture2D" uid="uid://d4ganun5u6o4g" path="res://assets/painted/path.webp" id="3_cobbles"]
+
+[resource]
+resource_local_to_scene = true
+shader = ExtResource("1_shader")
+shader_parameter/moss = ExtResource("2_moss")
+shader_parameter/cobbles = ExtResource("3_cobbles")
