@@ -42,11 +42,16 @@ def unmix(img, a, bg):
     return np.clip(c, 0, 1)
 
 
-def alpha_hard(img, lo=0.035, hi=0.11, fill=True):
-    """Sharp-edged painted props: soft key on colour distance, then fill the inside so pale parts stay solid."""
+def alpha_hard(img, lo=0.035, hi=0.11, fill=True, no_shadow=False):
+    """Sharp-edged painted props: soft key on colour distance, then fill the inside so pale parts stay solid.
+    no_shadow: also key out light neutral grey, the drop shadow the generator paints around flat pieces; it is darker
+    than the background, so the distance key alone keeps it."""
     bg = bg_of(img)
     d = np.linalg.norm(img - bg, axis=2)
     a = np.clip((d - lo) / (hi - lo), 0, 1)
+    if no_shadow:
+        _, s, v = hsv(img)
+        a *= np.maximum(np.clip((s - 0.05) / 0.08, 0, 1), np.clip((0.55 - v) / 0.1, 0, 1))
     if not fill:
         return a, bg
     closed = ndimage.binary_closing(a > 0.5, iterations=4)
@@ -118,12 +123,12 @@ def save(rgb, a, name, pad=8, fade=0.0, size=MAX, erode=1, mask=None):
 
 
 def pieces(name, prefix, min_area=4000, join=25, fade=0.0, lo=0.035, hi=0.11, fill=True, bottom=False, mask=None,
-        keep=None):
+        keep=None, no_shadow=False):
     """bottom: keep only the bottom row of a two-row sheet, cut at the emptiest band of rows in its middle. keep: the
     piece numbers to write (all when None); the rest keep their place in the numbering. Returns what save() returned
     for each piece written."""
     img = load(name)
-    a, bg = alpha_hard(img, lo, hi, fill)
+    a, bg = alpha_hard(img, lo, hi, fill, no_shadow)
     if bottom:
         # The sheet's two rows don't fill it, so look for the gap only between its first and last painted rows.
         used = np.nonzero((a > 0.3).sum(axis=1))[0]
@@ -196,7 +201,8 @@ pieces("P9.jpg", "lantern", join=18, keep=[1, 2])
 pieces("P10.jpg", "glowcap", join=18)
 
 # Pieces laid flat over the ground.
-pieces("O1.jpg", "moss", min_area=3000, join=10)
+# Moss isn't filled: its bays between lobes would close up and keep the grey background.
+pieces("O1.jpg", "moss", min_area=3000, join=10, fill=False, no_shadow=True)
 pieces("O2.jpg", "leaf", min_area=1500, join=8)
 pieces("O3.jpg", "edge", min_area=6000, join=6, keep=[1, 2, 3, 5])
 pieces("O4.jpg", "twig", min_area=2000, join=10)
