@@ -19,9 +19,10 @@ uniform float fade_out = 5.0;
 // How dark a shadow makes the painting.
 uniform float shadow_floor = 0.55;
 
-const int MAX_PATH_POINTS = 64;
-uniform vec2 path_points[MAX_PATH_POINTS];
-uniform int path_count = 0;
+// Each point's distance from the path's middle line, over the rectangle path_map_rect (x, z, width, depth).
+uniform sampler2D path_map : filter_linear, repeat_disable;
+uniform vec4 path_map_rect = vec4(-14.0, -14.0, 28.0, 28.0);
+uniform bool has_path = false;
 
 varying vec3 wp;
 
@@ -55,14 +56,11 @@ vec3 tiled(sampler2D t, vec2 p, vec2 size) {
 }
 
 float path_distance(vec2 p) {
-	float d = 1e6;
-	for (int i = 0; i < path_count - 1; i++) {
-		vec2 a = path_points[i];
-		vec2 ab = path_points[i + 1] - a;
-		float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
-		d = min(d, distance(p, a + ab * t));
+	vec2 uv = (p - path_map_rect.xy) / path_map_rect.zw;
+	if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
+		return 1e6;
 	}
-	return d;
+	return texture(path_map, uv).r;
 }
 
 void fragment() {
@@ -71,7 +69,7 @@ void fragment() {
 	// Broad light and dark patches, so the repeat of the moss clumps reads less as a carpet.
 	m *= mix(patch_low, 1.12, smoothstep(0.25, 0.75, vnoise(p * 0.28) * 0.7 + vnoise(p * 0.9) * 0.3));
 	vec3 col = m;
-	if (path_count > 1) {
+	if (has_path) {
 		vec3 c = tiled(cobbles, p, cobble_size);
 		// Broad wander, then ragged detail, then a fine break-up, so the edge never runs straight; the blend is wide
 		// enough to read as a soft painted edge without the prototype's painterly filter.

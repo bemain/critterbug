@@ -9,9 +9,13 @@ class_name PaintedGround extends MeshInstance3D
 
 const FLAT_SHADER := preload("res://src/world/ground/painted_flat.gdshader")
 const PIECES := "res://assets/painted/%s.webp"
-const MAX_PATH_POINTS := 64
-## Path points sent to the shader are about this far apart.
-const PATH_STEP := 1.0
+## The path's middle line is followed in steps this long.
+const PATH_STEP := 0.5
+## The path-distance map: its texels per unit, how far past the walkable edge it reaches, and the distance it stops
+## counting at (the path and its edge lie well within that).
+const MAP_TEXELS_PER_UNIT := 4.0
+const MAP_MARGIN := 2.0
+const MAP_FAR := 3.0
 const EDGE_IMAGES: Array[String] = ["edge1", "edge2", "edge3", "edge5"]
 const EDGE_LENGTH := 4.5
 ## Moss patches and leaves along the path, per unit of its length, and their distance from its middle.
@@ -40,11 +44,10 @@ var _textures := {}
 func _ready() -> void:
 	var m := get_active_material(0) as ShaderMaterial
 	m.set_shader_parameter("walkable", Vector4(walkable.position.x, walkable.position.y, walkable.end.x, walkable.end.y))
-	var points := _path_points()
-	var padded := points.duplicate()
-	padded.resize(MAX_PATH_POINTS)
-	m.set_shader_parameter("path_points", padded)
-	m.set_shader_parameter("path_count", points.size())
+	var map_rect := walkable.grow(MAP_MARGIN)
+	m.set_shader_parameter("path_map", _path_distance_map(_path_points(), map_rect))
+	m.set_shader_parameter("path_map_rect", Vector4(map_rect.position.x, map_rect.position.y, map_rect.size.x, map_rect.size.y))
+	m.set_shader_parameter("has_path", path != null)
 	_rng.seed = layout_seed
 	if path:
 		_along_path()
@@ -53,17 +56,38 @@ func _ready() -> void:
 		add_child(_multimesh(image, _pieces[image]))
 
 
-## The path's middle line as points about PATH_STEP apart, at most MAX_PATH_POINTS of them.
+## The path's middle line as points about PATH_STEP apart.
 func _path_points() -> PackedVector2Array:
 	var points := PackedVector2Array()
 	if not path or path.curve.point_count < 2:
 		return points
 	var length := path.curve.get_baked_length()
-	var count := clampi(ceili(length / PATH_STEP) + 1, 2, MAX_PATH_POINTS)
+	var count := ceili(length / PATH_STEP) + 1
 	for i in count:
 		var at := path.global_transform * path.curve.sample_baked(length * i / (count - 1))
 		points.append(Vector2(at.x, at.z))
 	return points
+
+
+## Each texel's distance from the path's middle line, up to MAP_FAR, over [param rect]. The shader reads it once
+## per pixel instead of measuring the distance to every piece of the line. Only texels near each piece are
+## measured, so it builds in a few milliseconds.
+func _path_distance_map(points: PackedVector2Array, rect: Rect2) -> ImageTexture:
+	var size := Vector2i((rect.size * MAP_TEXELS_PER_UNIT).ceil())
+	var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_RF)
+	image.fill(Color(MAP_FAR, 0, 0))
+	for i in points.size() - 1:
+		var a := points[i]
+		var b := points[i + 1]
+		var lo := ((Vector2(minf(a.x, b.x), minf(a.y, b.y)) - Vector2.ONE * MAP_FAR - rect.position) * MAP_TEXELS_PER_UNIT).floor()
+		var hi := ((Vector2(maxf(a.x, b.x), maxf(a.y, b.y)) + Vector2.ONE * MAP_FAR - rect.position) * MAP_TEXELS_PER_UNIT).ceil()
+		for y in range(maxi(int(lo.y), 0), mini(int(hi.y), size.y)):
+			for x in range(maxi(int(lo.x), 0), mini(int(hi.x), size.x)):
+				var at := rect.position + (Vector2(x, y) + Vector2(0.5, 0.5)) / MAP_TEXELS_PER_UNIT
+				var d := at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b))
+				if d < image.get_pixel(x, y).r:
+					image.set_pixel(x, y, Color(d, 0, 0))
+	return ImageTexture.create_from_image(image)
 
 
 func _along_path() -> void:
