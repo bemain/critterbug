@@ -33,9 +33,9 @@ float fl_noise(vec2 p) {
 
 void fragment() {
 	vec4 c = texture(tex, UV);
-	// The painted outline, softened by reading its alpha from a blurrier mip, and pulled in a little so the cut-out's
-	// grey fringe stays hidden.
-	float a = smoothstep(0.3, 0.9, texture(tex, UV, 2.0).a);
+	// The painted outline, softened by reading its alpha from a blurrier mip. The cut-outs' part-transparent edge
+	// pixels still hold the generator's grey background, so only near-opaque pixels may show.
+	float a = smoothstep(0.3, 0.9, texture(tex, UV, 2.0).a) * smoothstep(0.75, 1.0, texture(tex, UV).a);
 	// Broad lobes, then smaller ragged detail, so no stretch of the outline runs straight.
 	float n = fl_noise(wp.xz * 2.5) * 0.5 + fl_noise(wp.xz * 7.0) * 0.3 + fl_noise(wp.xz * 19.0) * 0.2 - 0.5;
 	vec2 e = min(UV, 1.0 - UV) * 2.0;

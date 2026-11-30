@@ -56,12 +56,9 @@ vec3 tiled(sampler2D t, vec2 p, vec2 size) {
 	return mix(b, a, w);
 }
 
+// Past the map's edge the sampler clamps, so a path that leaves the map carries straight on into the mist.
 float path_distance(vec2 p) {
-	vec2 uv = (p - path_map_rect.xy) / path_map_rect.zw;
-	if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
-		return 1e6;
-	}
-	return texture(path_map, uv).r;
+	return texture(path_map, (p - path_map_rect.xy) / path_map_rect.zw).r;
 }
 
 void fragment() {
