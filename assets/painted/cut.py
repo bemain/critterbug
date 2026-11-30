@@ -16,8 +16,8 @@ from scipy import ndimage
 
 src, out = Path(sys.argv[1]), Path(__file__).parent
 MAX = 1024
-## Lossy WebP keeps alpha lossless and is about a ninth of the PNG size; the sources are JPEGs, and the painterly
-## filter hides the difference.
+# Lossy WebP keeps alpha lossless and is about a ninth of the PNG size; the sources are JPEGs, and the painterly
+# filter hides the difference.
 QUALITY = 90
 
 
