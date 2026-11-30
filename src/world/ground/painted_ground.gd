@@ -1,10 +1,9 @@
 class_name PaintedGround extends MeshInstance3D
 ## An area's painted floor: the ground shader (moss tiles, a cobbled path, a fade into mist past the walkable edge)
-## and painted pieces laid flat over it: moss patches, leaves, twigs, and strips of cobble edge that break up the line
-## where the path meets the moss.
+## and painted pieces laid flat over it: moss patches, leaves and twigs.
 ##
-## The flat pieces write no depth, so they can't z-fight; they're drawn in a fixed order instead (moss, then edge
-## strips, then leaves and twigs), and before any other transparent thing on the ground, such as an exit's glow.
+## The flat pieces write no depth, so they can't z-fight; they're drawn in a fixed order instead (moss, then leaves
+## and twigs), and before any other transparent thing on the ground, such as an exit's glow.
 ## They're laid out from a fixed seed, so an area looks the same every visit.
 
 const FLAT_SHADER := preload("res://src/world/ground/painted_flat.gdshader")
@@ -16,8 +15,6 @@ const PATH_STEP := 0.5
 const MAP_TEXELS_PER_UNIT := 4.0
 const MAP_MARGIN := 2.0
 const MAP_FAR := 3.0
-const EDGE_IMAGES: Array[String] = ["edge1", "edge2", "edge3", "edge5"]
-const EDGE_LENGTH := 4.5
 ## Moss patches and leaves along the path, per unit of its length, and their distance from its middle.
 const PATH_MOSS_PER_UNIT := 1.9
 const PATH_MOSS_REACH := Vector2(1.1, 3.0)
@@ -102,14 +99,6 @@ func _along_path() -> void:
 	for i in roundi(length * CLUSTERS_NEAR_PATH * 2.0 * (NEAR_PATH_REACH.y - NEAR_PATH_REACH.x)):
 		var at := _beside_path(_rng.randf() * length, _rng.randf_range(NEAR_PATH_REACH.x, NEAR_PATH_REACH.y) * _side())
 		_cluster(at)
-	# Edge strips, cobbles on the image's top half, so the top faces the path's middle.
-	var along := 0.0
-	while along < length:
-		for side: float in [-1.0, 1.0]:
-			var image: String = EDGE_IMAGES[_rng.randi() % EDGE_IMAGES.size()]
-			var away := _across(along) * side
-			_add(image, _beside_path(along, side), EDGE_LENGTH / _aspect(image), atan2(away.x, away.z))
-		along += EDGE_LENGTH * 0.9
 
 
 func _clusters_elsewhere() -> void:
@@ -189,19 +178,15 @@ func _multimesh(image: String, transforms: Array) -> MultiMeshInstance3D:
 	return node
 
 
-## Moss lies lowest with a wide soft edge; edge strips fade on their moss side; leaves and twigs lie on top.
+## Moss lies lowest with a wide soft edge; leaves and twigs lie on top.
 func _flat_material(tex: Texture2D, image: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = FLAT_SHADER
 	m.set_shader_parameter("tex", tex)
-	if image.begins_with("edge"):
-		m.set_shader_parameter("fade_low", 0.7)
-		m.set_shader_parameter("feather", 0.4)
-		m.render_priority = -2
-	elif image.begins_with("moss"):
+	if image.begins_with("moss"):
 		m.set_shader_parameter("round_shape", true)
 		m.set_shader_parameter("feather", 0.45)
-		m.render_priority = -3
+		m.render_priority = -2
 	else:
 		m.set_shader_parameter("feather", 0.1)
 		m.render_priority = -1
