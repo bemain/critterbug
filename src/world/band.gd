@@ -101,7 +101,13 @@ func _physics_process(delta: float) -> void:
 		return
 	for character in characters:
 		character.read_input()
+		var before := character.global_position
 		character.walk(_hold_in_frame(character, delta), delta)
+		var excess := _excess(character, character.global_position)
+		var was := _excess(character, before)
+		# Sliding along a wall can bring back the part of a step that _hold_in_frame dropped.
+		if excess.x > was.x or excess.y > was.y:
+			character.global_position = before
 	_fit_view()
 	_frame(clampf(CAMERA_FOLLOW * delta, 0.0, 1.0))
 
@@ -122,6 +128,18 @@ func _hold_in_frame(character: BandCharacter, delta: float) -> Vector3:
 			or velocity.z < 0 and next.z < box.end.y - 2 * MAX_SPREAD.y:
 		velocity.z = 0.0
 	return velocity
+
+
+## How far [param at] is past twice [constant MAX_SPREAD] from the other characters, across (x)
+## and in depth (y).
+func _excess(character: BandCharacter, at: Vector3) -> Vector2:
+	var others := characters.filter(func(c): return c != character)
+	if others.is_empty():
+		return Vector2.ZERO
+	var box := _box(others)
+	return Vector2(
+			maxf(0.0, maxf(at.x - box.position.x - 2 * MAX_SPREAD.x, box.end.x - 2 * MAX_SPREAD.x - at.x)),
+			maxf(0.0, maxf(at.z - box.position.y - 2 * MAX_SPREAD.y, box.end.y - 2 * MAX_SPREAD.y - at.z)))
 
 
 ## Keep at least the width of the band's 16:9 view in a window that is narrower than 16:9; a wider
