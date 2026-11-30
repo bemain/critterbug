@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 // An area's painted floor: moss and cobble tiles in world space, a cobbled path along the area's GroundPath, and a
 // fade into mist past the walkable edge, so camera C never sees where the ground ends. painted_ground.gd sets the
-// path and the edge. The painting's colour is kept as is; real light only darkens it where something casts a shadow.
+// path and the edge. The painting keeps its brightness: the sun only tints it and darkens it where something casts
+// a shadow.
 
 uniform sampler2D moss : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cobbles : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -88,6 +89,8 @@ void fragment() {
 
 void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
-		DIFFUSE_LIGHT += vec3(mix(shadow_floor, 1.0, ATTENUATION));
+		// The sun's hue, not its strength, so the painting keeps its brightness and only warms.
+		vec3 hue = LIGHT_COLOR / max(max(LIGHT_COLOR.r, LIGHT_COLOR.g), max(LIGHT_COLOR.b, 1e-4));
+		DIFFUSE_LIGHT += hue * mix(shadow_floor, 1.0, ATTENUATION);
 	}
 }
