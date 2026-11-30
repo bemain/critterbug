@@ -73,12 +73,15 @@ void fragment() {
 	vec3 col = m;
 	if (path_count > 1) {
 		vec3 c = tiled(cobbles, p, cobble_size);
-		float d = path_distance(p) + (vnoise(p * 2.5) - 0.5) * 0.35 + (vnoise(p * 0.7) - 0.5) * 0.3;
-		float path = 1.0 - smoothstep(path_width - 0.12, path_width + 0.04, d);
+		// Broad wander, then ragged detail, then a fine break-up, so the edge never runs straight; the blend is wide
+		// enough to read as a soft painted edge without the prototype's painterly filter.
+		float d = path_distance(p) + (vnoise(p * 2.5) - 0.5) * 0.35 + (vnoise(p * 0.7) - 0.5) * 0.3
+				+ (vnoise(p * 7.0) - 0.5) * 0.22;
+		float path = 1.0 - smoothstep(path_width - 0.35, path_width + 0.2, d);
 		col = mix(m, c, path);
 		// A darker rim where the moss meets the path, as in a painted edge.
-		float rim = smoothstep(0.1, 0.0, abs(d - path_width - 0.06));
-		col *= mix(vec3(1.0), edge_dark, rim * 0.6);
+		float rim = smoothstep(0.25, 0.0, abs(d - path_width - 0.06));
+		col *= mix(vec3(1.0), edge_dark, rim * 0.4);
 	}
 	vec2 outside = max(walkable.xy - p, p - walkable.zw);
 	float out_by = max(outside.x, outside.y) + (vnoise(p * 0.8) - 0.5) * 1.2;

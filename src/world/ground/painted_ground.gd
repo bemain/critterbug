@@ -171,8 +171,8 @@ func _flat_material(tex: Texture2D, image: String) -> ShaderMaterial:
 	m.shader = FLAT_SHADER
 	m.set_shader_parameter("tex", tex)
 	if image.begins_with("edge"):
-		m.set_shader_parameter("fade_low", 0.55)
-		m.set_shader_parameter("feather", 0.12)
+		m.set_shader_parameter("fade_low", 0.7)
+		m.set_shader_parameter("feather", 0.4)
 		m.render_priority = -2
 	elif image.begins_with("moss"):
 		m.set_shader_parameter("round_shape", true)
