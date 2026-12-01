@@ -91,13 +91,13 @@ func _along_path() -> void:
 	var curve := path.curve
 	var length := curve.get_baked_length()
 	for i in roundi(length * PATH_MOSS_PER_UNIT):
-		var at := _beside_path(_rng.randf() * length, _rng.randf_range(PATH_MOSS_REACH.x, PATH_MOSS_REACH.y) * _side())
+		var at := beside_path(path, _rng.randf() * length, _rng.randf_range(PATH_MOSS_REACH.x, PATH_MOSS_REACH.y) * _side())
 		_add("moss%d" % _rng.randi_range(1, 7), at, _rng.randf_range(0.6, 1.2), _rng.randf() * TAU)
 	for i in roundi(length * PATH_LEAVES_PER_UNIT):
-		var at := _beside_path(_rng.randf() * length, _rng.randf_range(-PATH_LEAVES_REACH, PATH_LEAVES_REACH))
+		var at := beside_path(path, _rng.randf() * length, _rng.randf_range(-PATH_LEAVES_REACH, PATH_LEAVES_REACH))
 		_add("leaf%d" % _rng.randi_range(1, 15), at, _rng.randf_range(0.1, 0.18), _rng.randf() * TAU)
 	for i in roundi(length * CLUSTERS_NEAR_PATH * 2.0 * (NEAR_PATH_REACH.y - NEAR_PATH_REACH.x)):
-		var at := _beside_path(_rng.randf() * length, _rng.randf_range(NEAR_PATH_REACH.x, NEAR_PATH_REACH.y) * _side())
+		var at := beside_path(path, _rng.randf() * length, _rng.randf_range(NEAR_PATH_REACH.x, NEAR_PATH_REACH.y) * _side())
 		_cluster(at)
 
 
@@ -116,18 +116,18 @@ func _cluster(at: Vector3) -> void:
 		_add("twig%d" % _rng.randi_range(1, 6), at + _scatter(0.5), _rng.randf_range(0.25, 0.4), _rng.randf() * TAU)
 
 
-## The point [param offset] units across the path from its middle, [param along] units along it.
-func _beside_path(along: float, offset: float) -> Vector3:
-	var middle := path.global_transform * path.curve.sample_baked(along)
-	return middle + _across(along) * offset
+## The point [param offset] units across [param line] from its middle, [param along] units along it.
+static func beside_path(line: Path3D, along: float, offset: float) -> Vector3:
+	var middle := line.global_transform * line.curve.sample_baked(along)
+	return middle + across_path(line, along) * offset
 
 
-## The level unit vector across the path at [param along], to its right going forward.
-func _across(along: float) -> Vector3:
-	var curve := path.curve
+## The level unit vector across [param line] at [param along], to its right going forward.
+static func across_path(line: Path3D, along: float) -> Vector3:
+	var curve := line.curve
 	var ahead := curve.sample_baked(minf(along + 0.1, curve.get_baked_length()))
 	var behind := curve.sample_baked(maxf(along - 0.1, 0.0))
-	var forward := path.global_basis * (ahead - behind)
+	var forward := line.global_basis * (ahead - behind)
 	return Vector3(forward.z, 0.0, -forward.x).normalized()
 
 
