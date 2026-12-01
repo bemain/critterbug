@@ -1,9 +1,9 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 // An area's painted floor: moss and cobble tiles in world space, a cobbled path along the area's GroundPath, and a
-// fade into mist past the walkable edge, so camera C never sees where the ground ends. painted_ground.gd sets the
-// path and the edge. The painting keeps its brightness: the sun only tints it and darkens it where something casts
-// a shadow.
+// fade into mist past the walkable edge, where it ends and meets the area's back layer (BackLayer) without a line.
+// painted_ground.gd sets the path and the edge. The painting keeps its brightness: the sun only tints it and darkens
+// it where something casts a shadow.
 
 uniform sampler2D moss : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D cobbles : source_color, filter_linear_mipmap, repeat_enable;
@@ -81,6 +81,10 @@ void fragment() {
 	}
 	vec2 outside = max(walkable.xy - p, p - walkable.zw);
 	float out_by = max(outside.x, outside.y) + (vnoise(p * 0.8) - 0.5) * 1.2;
+	// Where the mist is solid the ground ends, and the area's back layer, drawn at the far plane, shows beyond.
+	if (out_by > fade_out + 0.6) {
+		discard;
+	}
 	ALBEDO = mix(col, mist, smoothstep(-1.0, fade_out, out_by));
 }
 
