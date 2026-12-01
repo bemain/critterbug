@@ -3,7 +3,11 @@ class_name PropSpot extends Marker3D
 ## A hand-placed spot of painted props under an area's PaintedProps: one card, or a cluster of them. Which images it
 ## picks follows from its name, so a spot looks the same every visit and moving it doesn't reshuffle it.
 
-enum Kind { CLUSTER, BOULDER, GRASS, TUFT, MUSHROOM, PEBBLE, LANTERN, GLOWCAP }
+enum Kind { CLUSTER, BOULDER, GRASS, TUFT, MUSHROOM, PEBBLE, LANTERN, GLOWCAP, TREE, STEM, BELL }
+
+## Giant plants: a card that blocks the band at its trunk or stems. The flowers drop petals around them.
+const PLANTS := [Kind.TREE, Kind.STEM, Kind.BELL]
+const PETALS_PER_FLOWER := 3
 
 ## Image choices per kind of single card.
 const IMAGES := {
@@ -14,6 +18,9 @@ const IMAGES := {
 	Kind.PEBBLE: ["bit1", "bit2", "bit3", "bit4", "bit5"],
 	Kind.LANTERN: ["lantern1", "lantern2"],
 	Kind.GLOWCAP: ["glowcap1", "glowcap2", "glowcap3"],
+	Kind.TREE: ["tree"],
+	Kind.STEM: ["stem1", "stem2", "stem3"],
+	Kind.BELL: ["bell"],
 }
 
 @export var kind := Kind.CLUSTER:
@@ -44,6 +51,13 @@ func dress(props: PaintedProps) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(name))
 	var at := global_position
+	if kind in PLANTS:
+		props.plant(pick(rng, kind), at, size, rng)
+		if kind != Kind.TREE:
+			for i in PETALS_PER_FLOWER:
+				var spread := Vector3(rng.randf_range(-1.6, 1.6), 0, rng.randf_range(-1.6, 1.6))
+				props.lie("petal%d" % rng.randi_range(1, 8), at + spread, rng.randf_range(0.35, 0.6), rng)
+		return
 	if kind != Kind.CLUSTER:
 		props.stand(pick(rng, kind), at, size, rng, solid and kind == Kind.BOULDER)
 		return

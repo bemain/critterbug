@@ -1,7 +1,7 @@
 @tool
 class_name PaintedProps extends Node3D
-## An area's painted props: camera-facing cards for grass, tufts, mushrooms, boulders and small stones, standing on
-## soft contact shadows; and the kit's rocks repainted with the rock shader.
+## An area's painted props: camera-facing cards for grass, tufts, mushrooms, boulders, small stones and giant plants,
+## standing on soft contact shadows; and the kit's rocks repainted with the rock shader.
 ##
 ## The cards come from the PropSpot children, placed by hand, and from small detail strewn along the path from a
 ## fixed seed: stones and tufts on its edges, and clumps of tufts with now and then a mushroom or a small boulder
@@ -27,6 +27,13 @@ const CLUMP_REACH := Vector2(1.1, 3.4)
 const FIELD_CLUMPS_PER_UNIT2 := 0.1
 ## Mushrooms are darker than their painting, so they don't outshine everything else.
 const MUSHROOM_TINT := Color(0.62, 0.66, 0.64)
+## Fallen petals are the palest thing on the ground; this sits them in.
+const PETAL_TINT := Color(0.8, 0.8, 0.8)
+## A giant plant's collision radius, as a share of its painting's width: the trunk or stems, not the roots and leaves.
+const PLANT_RADIUS := {"tree": 0.19, "stem1": 0.2, "stem2": 0.2, "stem3": 0.2, "bell": 0.04}
+## Where a card's foot stands, as a share of its width from the left, for paintings whose foot isn't in the middle.
+## The card turns and mirrors about its foot.
+const FOOT := {"bell": 0.32}
 
 ## The line the cobbled path follows; the strewn detail follows it. None: only the spots.
 @export var path: Path3D
@@ -46,8 +53,8 @@ var _shadows: Array[Transform3D] = []
 var _blocks: Array[Vector3] = []
 var _block_heights: Array[float] = []
 var _textures := {}
-## The stones' footprints (x, z), kept clear of strewn detail.
-var _stone_rects: Array[Rect2] = []
+## The stones' and giant plants' footprints (x, z), kept clear of strewn detail.
+var _clear_rects: Array[Rect2] = []
 var _rebuild_queued := false
 var _built: Array[Node3D] = []
 var _building := false
@@ -80,7 +87,7 @@ func rebuild() -> void:
 	_shadows.clear()
 	_blocks.clear()
 	_block_heights.clear()
-	_stone_rects.clear()
+	_clear_rects.clear()
 	for stone in stones:
 		_lay_stone(stone)
 	for spot in get_children():
@@ -112,6 +119,15 @@ func stand(image: String, at: Vector3, height: float, rng: RandomNumberGenerator
 	_shadows.append(Transform3D(Basis.from_scale(Vector3(width * 0.9, 1, width * 0.5)), at + Vector3(0, 0.015, 0)))
 
 
+## A giant plant [param height] units tall at [param at]: a card that blocks the band only at its trunk or stems.
+func plant(image: String, at: Vector3, height: float, rng: RandomNumberGenerator) -> void:
+	stand(image, at, height, rng)
+	var width := height * _aspect(image)
+	_blocks.append(Vector3(at.x, width * PLANT_RADIUS[image], at.z))
+	_block_heights.append(height)
+	_clear_rects.append(Rect2(at.x - width * 0.3, at.z - width * 0.3, width * 0.6, width * 0.6))
+
+
 ## A piece [param length] units long lying flat at [param at], turned at random.
 func lie(image: String, at: Vector3, length: float, rng: RandomNumberGenerator) -> void:
 	var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(length, length, length))
@@ -123,7 +139,7 @@ func _lay_stone(stone: Node3D) -> void:
 	for mesh: MeshInstance3D in stone.find_children("*", "MeshInstance3D", true, false):
 		var box := mesh.global_transform * mesh.get_aabb()
 		var rect := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
-		_stone_rects.append(rect.grow(0.1))
+		_clear_rects.append(rect.grow(0.1))
 		var c := rect.get_center()
 		_shadows.append(Transform3D(Basis.from_scale(Vector3(rect.size.x * 1.15, 1, rect.size.y * 1.15)),
 				Vector3(c.x, 0.015, c.y)))
@@ -178,7 +194,7 @@ func _inside(at: Vector3) -> bool:
 	var p := Vector2(at.x, at.z)
 	if not walkable.has_point(p):
 		return false
-	for rect in _stone_rects:
+	for rect in _clear_rects:
 		if rect.has_point(p):
 			return false
 	return true
@@ -220,9 +236,11 @@ func _multimesh(image: String, transforms: Array, upright: bool) -> MultiMeshIns
 	if upright:
 		var quad := QuadMesh.new()
 		quad.size = Vector2(aspect, 1.0)
-		quad.center_offset = Vector3(0, 0.5, 0)
+		var foot: float = FOOT.get(image, 0.5)
+		quad.center_offset = Vector3((0.5 - foot) * aspect, 0.5, 0)
 		# The card turns to the camera, so its bounds must hold it at any turn.
-		quad.custom_aabb = AABB(Vector3(-aspect * 0.5, 0, -aspect * 0.5), Vector3(aspect, 1, aspect))
+		var reach := aspect * (0.5 + absf(0.5 - foot))
+		quad.custom_aabb = AABB(Vector3(-reach, 0, -reach), Vector3(reach * 2, 1, reach * 2))
 		material.shader = CARD_SHADER
 		if image == "mushrooms":
 			material.set_shader_parameter("tint", MUSHROOM_TINT)
@@ -233,6 +251,8 @@ func _multimesh(image: String, transforms: Array, upright: bool) -> MultiMeshIns
 		material.shader = FLAT_SHADER
 		material.set_shader_parameter("feather", 0.1)
 		material.render_priority = -1
+		if image.begins_with("petal"):
+			material.set_shader_parameter("tint", PETAL_TINT)
 		mesh = plane
 	mesh.material = material
 	return _instances(mesh, transforms)
