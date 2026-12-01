@@ -1,10 +1,12 @@
 # /// script
-# dependencies = ["numpy", "pillow", "scipy"]
+# requires-python = ">=3.12,<3.13"
+# dependencies = ["numpy", "pillow", "scipy", "rembg[cpu]==2.0.88"]
 # ///
 """Cut the generated 2.5D pieces out of their flat grey backgrounds, split sheets into pieces, make ground tiles, and
 write the ones the game uses into this folder. See README.md.
 
-usage: uv run assets/painted/cut.py "Generated images/2_5D"
+usage: systemd-run --user --scope -q -p MemoryMax=10G -p MemorySwapMax=0 uv run assets/painted/cut.py "Generated images/pieces"
+The matting model needs about 9 GB, so run it capped: without the cap an out-of-memory kill can take the terminal with it.
 """
 import json
 import sys
@@ -16,14 +18,40 @@ from scipy import ndimage
 
 src, out = Path(sys.argv[1]), Path(__file__).parent
 MAX = 1024
-# Lossy WebP keeps alpha lossless and is about a ninth of the PNG size; the sources are JPEGs, and the painterly
-# filter hides the difference.
+# Tiles are opaque, so lossy WebP is fine for them; the sources are JPEGs, and the painterly filter hides the
+# difference. Cut-outs are lossless with their colour kept under transparency: a lossy save puts grey back into the
+# bled edge colours.
 QUALITY = 90
+# The learned matte that cuts the props: it separates the piece from the grey sheet, the generator's drop shadow and
+# glow halos, which a colour key can't tell from pale paint.
+MATTE_MODEL = "birefnet-general-lite"
+# Sheet pixels around a piece that the matte sees, for context.
+MATTE_MARGIN = 24
+_matte_session = None
 
 
-def write(im, name):
-    im.save(out / f"{name}.webp", quality=QUALITY, method=6)
+def write(im, name, lossless=True):
+    if lossless:
+        im.save(out / f"{name}.webp", lossless=True, exact=True, method=6)
+    else:
+        im.save(out / f"{name}.webp", quality=QUALITY, method=6)
     print(name, im.size)
+
+
+def matte(img):
+    """The piece's alpha from the matting model."""
+    global _matte_session
+    from rembg import new_session, remove
+    if _matte_session is None:
+        import onnxruntime as ort
+        opts = ort.SessionOptions()
+        # The arena keeps memory from earlier pieces; without it a run stays near the model's own ~9 GB.
+        opts.enable_cpu_mem_arena = False
+        opts.enable_mem_pattern = False
+        _matte_session = new_session(MATTE_MODEL, sess_opts=opts)
+    im = Image.fromarray((img * 255).astype(np.uint8), "RGB")
+    m = remove(im, session=_matte_session, only_mask=True, post_process_mask=False)
+    return np.asarray(m).astype(np.float32) / 255.0
 
 
 def load(name):
@@ -43,9 +71,10 @@ def unmix(img, a, bg):
 
 
 def alpha_hard(img, lo=0.035, hi=0.11, fill=True, no_shadow=False):
-    """Sharp-edged painted props: soft key on colour distance, then fill the inside so pale parts stay solid.
-    no_shadow: also key out light neutral grey, the drop shadow the generator paints around flat pieces; it is darker
-    than the background, so the distance key alone keeps it."""
+    """Sharp-edged painted pieces: soft key on colour distance, then fill the inside so pale parts stay solid. Cuts the
+    band and the moss, and finds where the matted pieces are. no_shadow: also key out light neutral grey, the drop
+    shadow the generator paints around flat pieces; it is darker than the background, so the distance key alone keeps
+    it."""
     bg = bg_of(img)
     d = np.linalg.norm(img - bg, axis=2)
     a = np.clip((d - lo) / (hi - lo), 0, 1)
@@ -123,12 +152,13 @@ def save(rgb, a, name, pad=8, fade=0.0, size=MAX, erode=1, mask=None):
 
 
 def pieces(name, prefix, min_area=4000, join=25, fade=0.0, lo=0.035, hi=0.11, fill=True, bottom=False, mask=None,
-        keep=None, no_shadow=False):
-    """bottom: keep only the bottom row of a two-row sheet, cut at the emptiest band of rows in its middle. keep: the
-    piece numbers to write (all when None); the rest keep their place in the numbering. Returns what save() returned
-    for each piece written."""
+        keep=None, matted=True, no_shadow=False):
+    """The colour key finds the pieces (lo, hi, fill, join, min_area). matted: each piece's alpha then comes from the
+    matte; otherwise from the colour key. bottom: keep only the bottom row of a two-row sheet, cut at the emptiest band
+    of rows in its middle. no_shadow: see alpha_hard; only without the matte. keep: the piece numbers to write (all when None); the rest keep their place in the numbering.
+    Returns what save() returned for each piece written."""
     img = load(name)
-    a, bg = alpha_hard(img, lo, hi, fill, no_shadow)
+    a, bg = alpha_hard(img, lo, hi, fill, no_shadow and not matted)
     if bottom:
         # The sheet's two rows don't fill it, so look for the gap only between its first and last painted rows.
         used = np.nonzero((a > 0.3).sum(axis=1))[0]
@@ -143,17 +173,29 @@ def pieces(name, prefix, min_area=4000, join=25, fade=0.0, lo=0.035, hi=0.11, fi
         part = lab[sl] == i + 1
         if part.sum() < min_area:
             continue
-        found.append((sl[0].start, sl[1].start, sl, part))
+        found.append((sl[0].start, sl[1].start, sl, part, i + 1))
     # Reading order: rows top to bottom, then left to right.
     found.sort(key=lambda f: (round(f[0] / 400), f[1]))
     results = []
-    for k, (_, _, sl, part) in enumerate(found):
+    for k, (_, _, sl, part, label) in enumerate(found):
         if keep is not None and k + 1 not in keep:
+            continue
+        if matted:
+            results.append(_matted(img, bg, lab == label, sl, f"{prefix}{k + 1}", fade))
             continue
         sub_a = np.zeros_like(a)
         sub_a[sl] = a[sl] * part
         results.append(save(rgb, sub_a, f"{prefix}{k + 1}", fade=fade, mask=mask))
     return results
+
+
+def _matted(img, bg, region, sl, name, fade):
+    """Cut one piece with the matte, from its box on the sheet plus a margin; region keeps neighbouring pieces out."""
+    y0, y1 = max(sl[0].start - MATTE_MARGIN, 0), min(sl[0].stop + MATTE_MARGIN, img.shape[0])
+    x0, x1 = max(sl[1].start - MATTE_MARGIN, 0), min(sl[1].stop + MATTE_MARGIN, img.shape[1])
+    crop = img[y0:y1, x0:x1]
+    a = matte(crop) * region[y0:y1, x0:x1]
+    return save(unmix(crop, a, bg), a, name, fade=fade, erode=0)
 
 
 def luma(rgb):
@@ -180,54 +222,56 @@ def hue_mask(lo, hi, sat=0.25, val=0.0):
 
 def single(name, prefix, fade=0.0):
     img = load(name)
-    a, bg = alpha_hard(img)
-    save(unmix(img, a, bg), a, prefix, fade=fade)
+    a = matte(img)
+    save(unmix(img, a, bg_of(img)), a, prefix, fade=fade, erode=0)
 
 
 def tile(name, prefix):
     """The image as given, downscaled; the ground shader hides a tile's seams with mirrored repeats."""
     im = Image.open(src / name).convert("RGB")
     im.thumbnail((2048, 2048), Image.LANCZOS)
-    write(im, prefix)
+    write(im, prefix, lossless=False)
 
 
 # Upright cards: plants, mushrooms, boulders and pebbles, lanterns and glowing mushrooms.
-pieces("P6.jpg", "boulder", fade=0.05)
-pieces("P7.jpg", "tall", fade=0.08)
-pieces("P8.jpg", "tuft", min_area=3000, join=12, fade=0.1, fill=False)
-single("P3.jpg", "mushrooms", fade=0.08)
-pieces("P4.jpg", "bit", min_area=1500, join=12, fade=0.15, lo=0.03, hi=0.07, fill=False, keep=range(1, 10))
-pieces("P9.jpg", "lantern", join=18, keep=[1, 2])
-pieces("P10.jpg", "glowcap", join=18)
+pieces("props/P6-boulders.jpg", "boulder", fade=0.05)
+pieces("props/P7-tall-grass.jpg", "tall", fade=0.08)
+pieces("props/P8-tufts.jpg", "tuft", min_area=3000, join=12, fade=0.1, fill=False)
+single("props/P3-mushrooms.jpg", "mushrooms", fade=0.08)
+pieces("props/P4-bits.jpg", "bit", min_area=1500, join=12, fade=0.15, lo=0.03, hi=0.07, fill=False, keep=range(1, 10))
+pieces("props/P9-lanterns.jpg", "lantern", join=18, keep=[1, 2])
+pieces("props/P10-glowcaps.jpg", "glowcap", join=18)
 
 # Pieces laid flat over the ground.
-# Moss isn't filled: its bays between lobes would close up and keep the grey background.
-pieces("O1.jpg", "moss", min_area=3000, join=10, fill=False, no_shadow=True)
-pieces("O2.jpg", "leaf", min_area=1500, join=8)
-pieces("O3.jpg", "edge", min_area=6000, join=6, keep=[1, 2, 3, 5])
-pieces("O4.jpg", "twig", min_area=2000, join=10)
+# The moss keeps the colour key: the matte leaves a pale rim on its lit edges. It isn't filled, since its bays between
+# lobes would close up and keep the grey background.
+pieces("ground/O1-moss.jpg", "moss", min_area=3000, join=10, fill=False, matted=False, no_shadow=True)
+pieces("ground/O2-leaves.jpg", "leaf", min_area=1500, join=8)
+pieces("ground/O3-edges.jpg", "edge", min_area=6000, join=6, keep=[1, 2, 3, 5])
+pieces("ground/O4-twigs.jpg", "twig", min_area=2000, join=10)
 
 # Ground and rock tiles, the glowing back layer, and the blurred framing grass in front of the camera.
-tile("G3.jpg", "floor")
-tile("G4.jpg", "path")
-tile("Gemini_Generated_Image_72b1av72b1av72b1.jpg", "rockside")
-tile("R2.jpg", "rocktop")
-tile("B3.jpg", "back3")
-img = load("P5.jpg")
+tile("ground/G3-moss-floor.jpg", "floor")
+tile("ground/G4-cobble-path.jpg", "path")
+tile("ground/R3-rock-side.jpg", "rockside")
+tile("ground/R2-rock-top.jpg", "rocktop")
+tile("back/B3-back-layer.jpg", "back3")
+img = load("props/P5-front-grass.jpg")
 a, bg = alpha_soft(img)
 save(unmix(img, a, bg), a, "front", erode=0)
 
 # The band: five walking views per creature, each with a player-colour mask. The mean brightness of each creature's
-# masked part goes into band.json, so the game can recolour it without changing its shading.
+# masked part goes into band.json, so the game can recolour it without changing its shading. They keep the colour key:
+# their masks and band.json were tuned on its alpha.
 BAND = {
-    "drumback": ("D2.jpg", False, hue_mask(340, 18, 0.35, 0.45)),
-    "tubabeetle": ("A1.jpg", False, hue_mask(290, 352, 0.22)),
-    "marimbug": ("A2.jpg", False, hue_mask(340, 18, 0.35, 0.45)),
-    "hornmoth": ("A3.jpg", True, hue_mask(70, 170, 0.05, 0.35)),
+    "drumback": ("creatures/D2-drumback.jpg", False, hue_mask(340, 18, 0.35, 0.45)),
+    "tubabeetle": ("creatures/A1-tubabeetle.jpg", False, hue_mask(290, 352, 0.22)),
+    "marimbug": ("creatures/A2-marimbug.jpg", False, hue_mask(340, 18, 0.35, 0.45)),
+    "hornmoth": ("creatures/A3-hornmoth.jpg", True, hue_mask(70, 170, 0.05, 0.35)),
 }
 refs = {}
 for creature, (sheet, bottom, mask) in BAND.items():
-    lum = pieces(sheet, creature, join=18, bottom=bottom, mask=mask)
+    lum = pieces(sheet, creature, join=18, bottom=bottom, mask=mask, matted=False)
     refs[creature] = sum(lum) / len(lum)
 (out / "band.json").write_text(json.dumps(refs, indent=1))
 print(refs)

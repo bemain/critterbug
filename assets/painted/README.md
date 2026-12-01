@@ -6,18 +6,21 @@ tiles, the glowing back layer, and the band's creatures.
 ## Where they come from
 
 They are cut from images generated with an image generator from the art seat's prompts. Those generated images are
-not in the repository; they live in the untracked `Generated images/2_5D/` folder in the project owner's checkout.
-`cut.py` keys each piece out of its flat grey background, splits sheets into numbered pieces, cleans the edges and
-writes the result here as WebP (lossy colour at quality 90, lossless alpha).
+not in the repository; they live in the untracked `Generated images/pieces/` folder in the project owner's checkout.
+`cut.py` finds the pieces on each sheet with a colour key and numbers them. A learned matte (rembg's
+`birefnet-general-lite`) then cuts each prop and flat piece from the grey, which keeps the generator's drop shadow and
+glow halos out. The band's creatures keep the colour key, since their player-colour masks were tuned on it, and so does the moss,
+where the matte leaves a pale rim. Each piece
+has its edges cleaned and is written here as lossless WebP. The tiles are lossy WebP at quality 90.
 
-To make them again:
+To make them again (the model needs about 9 GB, so cap it; it downloads to `~/.rembg/models` the first time):
 
 ```sh
-uv run assets/painted/cut.py "Generated images/2_5D"
+systemd-run --user --scope -q -p MemoryMax=10G -p MemorySwapMax=0 uv run assets/painted/cut.py "Generated images/pieces"
 ```
 
 `cut.py` writes only the pieces the game uses. Pieces it skips keep their place in a sheet's numbering, so `bit9`
-is the ninth piece of `P4.jpg` even though `bit10` to `bit12` aren't written.
+is the ninth piece of `props/P4-bits.jpg` even though `bit10` to `bit12` aren't written.
 
 ## What's here
 
