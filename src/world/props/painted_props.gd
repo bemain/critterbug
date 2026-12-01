@@ -23,6 +23,10 @@ const EDGE_REACH := Vector2(0.8, 1.15)
 ## Clumps per unit of path, and how far from its middle they lie.
 const CLUMPS_PER_UNIT := 1.6
 const CLUMP_REACH := Vector2(1.1, 3.4)
+## Small clumps per square unit over the rest of the walkable ground, so the open field isn't bare moss.
+const FIELD_CLUMPS_PER_UNIT2 := 0.1
+## Mushrooms are darker than their painting, so they don't outshine everything else.
+const MUSHROOM_TINT := Color(0.62, 0.66, 0.64)
 
 ## The line the cobbled path follows; the strewn detail follows it. None: only the spots.
 @export var path: Path3D
@@ -42,6 +46,8 @@ var _shadows: Array[Transform3D] = []
 var _blocks: Array[Vector3] = []
 var _block_heights: Array[float] = []
 var _textures := {}
+## The stones' footprints (x, z), kept clear of strewn detail.
+var _stone_rects: Array[Rect2] = []
 var _rebuild_queued := false
 var _built: Array[Node3D] = []
 var _building := false
@@ -74,6 +80,9 @@ func rebuild() -> void:
 	_shadows.clear()
 	_blocks.clear()
 	_block_heights.clear()
+	_stone_rects.clear()
+	for stone in stones:
+		_lay_stone(stone)
 	for spot in get_children():
 		if spot is PropSpot:
 			spot.dress(self)
@@ -109,6 +118,17 @@ func lie(image: String, at: Vector3, length: float, rng: RandomNumberGenerator) 
 	_flat.get_or_add(image, []).append(Transform3D(basis, Vector3(at.x, at.y + 0.03, at.z)))
 
 
+## A stone gets a contact shadow, and its footprint is kept clear of detail.
+func _lay_stone(stone: Node3D) -> void:
+	for mesh: MeshInstance3D in stone.find_children("*", "MeshInstance3D", true, false):
+		var box := mesh.global_transform * mesh.get_aabb()
+		var rect := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+		_stone_rects.append(rect.grow(0.1))
+		var c := rect.get_center()
+		_shadows.append(Transform3D(Basis.from_scale(Vector3(rect.size.x * 1.15, 1, rect.size.y * 1.15)),
+				Vector3(c.x, 0.015, c.y)))
+
+
 func _strew() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = detail_seed
@@ -132,14 +152,36 @@ func _strew() -> void:
 		for k in rng.randi_range(1, 3):
 			stand(PropSpot.pick(rng, PropSpot.Kind.PEBBLE), c + _scatter(rng, 0.5), rng.randf_range(0.07, 0.14), rng)
 		var roll := rng.randf()
-		if roll < 0.45:
+		if roll < 0.2:
 			stand("mushrooms", c + _scatter(rng, 0.35), rng.randf_range(0.22, 0.32), rng)
 		elif roll < 0.6:
 			stand(PropSpot.pick(rng, PropSpot.Kind.BOULDER), c + _scatter(rng, 0.3), rng.randf_range(0.35, 0.55), rng)
+	_strew_field(rng)
+
+
+## Clumps of tufts and pebbles over the walkable ground away from the path, now and then with a mushroom.
+func _strew_field(rng: RandomNumberGenerator) -> void:
+	for i in roundi(walkable.get_area() * FIELD_CLUMPS_PER_UNIT2):
+		var c := Vector3(rng.randf_range(walkable.position.x, walkable.end.x), 0.0, rng.randf_range(walkable.position.y, walkable.end.y))
+		var local := path.to_local(c)
+		if path.curve.get_closest_point(local).distance_to(local) < CLUMP_REACH.y or not _inside(c):
+			continue
+		for k in rng.randi_range(1, 3):
+			stand(PropSpot.pick(rng, PropSpot.Kind.TUFT), c + _scatter(rng, 0.4), rng.randf_range(0.18, 0.3), rng)
+		for k in rng.randi_range(1, 2):
+			stand(PropSpot.pick(rng, PropSpot.Kind.PEBBLE), c + _scatter(rng, 0.4), rng.randf_range(0.07, 0.12), rng)
+		if rng.randf() < 0.1:
+			stand("mushrooms", c + _scatter(rng, 0.3), rng.randf_range(0.2, 0.28), rng)
 
 
 func _inside(at: Vector3) -> bool:
-	return walkable.has_point(Vector2(at.x, at.z))
+	var p := Vector2(at.x, at.z)
+	if not walkable.has_point(p):
+		return false
+	for rect in _stone_rects:
+		if rect.has_point(p):
+			return false
+	return true
 
 
 static func _scatter(rng: RandomNumberGenerator, r: float) -> Vector3:
@@ -182,6 +224,8 @@ func _multimesh(image: String, transforms: Array, upright: bool) -> MultiMeshIns
 		# The card turns to the camera, so its bounds must hold it at any turn.
 		quad.custom_aabb = AABB(Vector3(-aspect * 0.5, 0, -aspect * 0.5), Vector3(aspect, 1, aspect))
 		material.shader = CARD_SHADER
+		if image == "mushrooms":
+			material.set_shader_parameter("tint", MUSHROOM_TINT)
 		mesh = quad
 	else:
 		var plane := PlaneMesh.new()

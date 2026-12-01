@@ -45,7 +45,9 @@ void fragment() {
 	w /= w.x + w.y + w.z;
 	vec3 stone = triplanar(side, p, w);
 	vec3 moss = texture(top, wp.xz / tile).rgb;
-	float m = smoothstep(0.35, 0.6, wn.y + (pr_noise(wp.xz * 2.0 + wp.y) - 0.5) * 0.5) * moss_amount;
+	// Patches on the upward faces, not a whole sheet, so the moss never ends in a face's hard straight edges.
+	float patches = smoothstep(0.3, 0.6, pr_noise(wp.xz * 1.3 + wp.y * 0.7));
+	float m = patches * smoothstep(0.45, 0.7, wn.y + (pr_noise(wp.xz * 2.0 + wp.y) - 0.5) * 0.5) * moss_amount;
 	ALBEDO = mix(stone, moss, m) * tint;
 }
 

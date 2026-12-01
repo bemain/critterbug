@@ -9,4 +9,4 @@ shader = ExtResource("1_shader")
 shader_parameter/side = ExtResource("2_side")
 shader_parameter/top = ExtResource("3_top")
 shader_parameter/moss_amount = 0.0
-shader_parameter/tint = Color(1.45, 1.45, 1.38, 1)
+shader_parameter/tint = Color(1.15, 1.15, 1.1, 1)

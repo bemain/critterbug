@@ -39,7 +39,7 @@ func _notification(what: int) -> void:
 
 
 ## Adds this spot's cards to [param props]. A cluster is a boulder with tall grass on its outer side and tufts,
-## a mushroom clump and twigs on its inner side; outer is the spot's +x, so turn the spot to face the path with -x.
+## twigs and, in half of them, a mushroom clump on its inner side; outer is the spot's +x, so turn the spot to face the path with -x.
 func dress(props: PaintedProps) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(name))
@@ -60,7 +60,8 @@ func dress(props: PaintedProps) -> void:
 	for i in 3:
 		props.stand(pick(rng, Kind.TUFT), at - out * rng.randf_range(0.3, 0.8) * k + along * rng.randf_range(-0.8, 0.8) * k,
 				rng.randf_range(0.18, 0.26), rng)
-	props.stand(pick(rng, Kind.MUSHROOM), at - out * 0.55 * k + along * rng.randf_range(-0.4, 0.4) * k, 0.3 * k, rng)
+	if rng.randf() < 0.5:
+		props.stand(pick(rng, Kind.MUSHROOM), at - out * 0.55 * k + along * rng.randf_range(-0.4, 0.4) * k, 0.3 * k, rng)
 
 
 static func pick(rng: RandomNumberGenerator, from: Kind) -> String:
