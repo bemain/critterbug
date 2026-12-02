@@ -2,8 +2,10 @@ shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 // An area's painted floor: moss and cobble tiles in world space, a cobbled path along the area's GroundPath, and a
 // fade into mist past the walkable edge, where it ends and meets the area's back layer (BackLayer) without a line.
-// painted_ground.gd sets the path and the edge. The painting keeps its brightness: the sun only tints it and darkens
-// it where something casts a shadow.
+// painted_ground.gd sets the path and the edge. The sun only tints the painting; the painted light
+// (painted_light.gdshaderinc) lights it.
+
+#include "res://src/world/look/painted_light.gdshaderinc"
 
 uniform sampler2D moss : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D cobbles : source_color, filter_linear_mipmap, repeat_enable;
@@ -17,8 +19,6 @@ uniform vec3 mist : source_color = vec3(0.58, 0.69, 0.67);
 // units beyond it.
 uniform vec4 walkable = vec4(-12.0, -12.0, 12.0, 12.0);
 uniform float fade_out = 5.0;
-// How dark a shadow makes the painting.
-uniform float shadow_floor = 0.55;
 
 // Each point's distance from the path's middle line, over the rectangle path_map_rect (x, z, width, depth).
 uniform sampler2D path_map : filter_linear, repeat_disable;
@@ -85,13 +85,13 @@ void fragment() {
 	if (out_by > fade_out + 0.6) {
 		discard;
 	}
-	ALBEDO = mix(col, mist, smoothstep(-1.0, fade_out, out_by));
+	ALBEDO = mix(painted_light(col, wp, 1.0), mist, smoothstep(-1.0, fade_out, out_by));
 }
 
 void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		// The sun's hue, not its strength, so the painting keeps its brightness and only warms.
 		vec3 hue = LIGHT_COLOR / max(max(LIGHT_COLOR.r, LIGHT_COLOR.g), max(LIGHT_COLOR.b, 1e-4));
-		DIFFUSE_LIGHT += hue * mix(shadow_floor, 1.0, ATTENUATION);
+		DIFFUSE_LIGHT += hue;
 	}
 }

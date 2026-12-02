@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://src/world/props/prop_spot.gd" id="prop_spot_r"]
 [ext_resource type="Script" path="res://src/world/props/back_layer.gd" id="back_layer_r"]
 
+[ext_resource type="Script" path="res://src/world/look/painted_light.gd" id="painted_light"]
 [sub_resource type="ProceduralSkyMaterial" id="Sky_material"]
 ground_bottom_color = Color(0.11, 0.16, 0.03, 1)
 ground_horizon_color = Color(0.36, 0.42, 0.3, 1)
@@ -60,7 +61,7 @@ environment = SubResource("Environment")
 transform = Transform3D(0.6, -0.56569, 0.56569, 0, 0.70711, 0.70711, -0.8, -0.42426, 0.42426, 0, 0, 0)
 light_color = Color(1, 0.93, 0.8, 1)
 light_energy = 1.3
-shadow_enabled = true
+shadow_enabled = false
 directional_shadow_max_distance = 60.0
 directional_shadow_mode = 1
 
@@ -1141,3 +1142,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 38)
 [node name="Snail" parent="." instance=ExtResource("critter_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4)
 dialogue = ExtResource("snail_dialogue_r")
+
+[node name="PaintedLight" type="Node" parent="."]
+script = ExtResource("painted_light")
+pools = Array[Vector4]([Vector4(-0.3, 0.5, 2.3, 1.0), Vector4(-0.45, -5.5, 2.6, 0.9), Vector4(1.8, 2.8, 1.5, 0.7), Vector4(-2.2, 2.0, 1.3, 0.65), Vector4(11.6, 37.6, 2.3, 1.0), Vector4(10.6, 32.5, 2.2, 0.85)])

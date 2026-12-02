@@ -2,7 +2,10 @@ shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 // A painted creature: a card that turns about the vertical to face the camera, cut at half alpha so it sorts against
 // the props by depth. The part its mask marks is repainted in the player's colour at the painting's own brightness,
-// so the shading stays. Like the painted cards, the sun only tints it and darkens it in shadow.
+// so the shading stays. Like the painted cards, the sun only tints it; the painted light (painted_light.gdshaderinc)
+// lights it.
+
+#include "res://src/world/look/painted_light.gdshaderinc"
 
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 // 1 where the creature is painted in its own colour, which takes the player's colour.
@@ -15,7 +18,6 @@ uniform vec3 player : source_color = vec3(1.0);
 uniform float ref_luma = 0.5;
 // Mirrors the view, for the camera's other side.
 uniform bool flip = false;
-uniform float shadow_floor = 0.55;
 
 void vertex() {
 	vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[2].xyz));
@@ -34,7 +36,7 @@ void fragment() {
 	float m = texture(mask, uv).r;
 	vec3 srgb = pow(c.rgb, vec3(1.0 / 2.2));
 	float k = dot(srgb, vec3(0.3, 0.59, 0.11)) / ref_luma;
-	ALBEDO = mix(c.rgb, pow(clamp(player * k, 0.0, 1.0), vec3(2.2)), m);
+	ALBEDO = painted_light(mix(c.rgb, pow(clamp(player * k, 0.0, 1.0), vec3(2.2)), m), (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0 - UV.y);
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }
@@ -42,6 +44,6 @@ void fragment() {
 void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		vec3 hue = LIGHT_COLOR / max(max(LIGHT_COLOR.r, LIGHT_COLOR.g), max(LIGHT_COLOR.b, 1e-4));
-		DIFFUSE_LIGHT += hue * mix(shadow_floor, 1.0, ATTENUATION);
+		DIFFUSE_LIGHT += hue;
 	}
 }

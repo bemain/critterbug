@@ -86,6 +86,10 @@ text = "Apply"
 layout_mode = 2
 text = "Retry"
 
+[node name="FilterButton" type="Button" parent="VBoxContainer" unique_id=1290563719]
+layout_mode = 2
+text = "Painted filter: Strong"
+
 [node name="BackButton" type="Button" parent="VBoxContainer" unique_id=1290563718]
 layout_mode = 2
 text = "Back"
@@ -100,4 +104,5 @@ playback_type = 1
 [connection signal="pressed" from="VBoxContainer/CalibrateButton" to="." method="_on_calibrate_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/Result/ApplyButton" to="." method="_on_apply_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/Result/RetryButton" to="." method="_on_retry_button_pressed"]
+[connection signal="pressed" from="VBoxContainer/FilterButton" to="." method="_on_filter_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/BackButton" to="." method="_on_back_button_pressed"]
