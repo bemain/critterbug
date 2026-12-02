@@ -24,8 +24,11 @@ global uniform float painted_dusk;
 // How much the glowing mushrooms glow of themselves, on top of the light (0 by day).
 global uniform float painted_glow;
 
-const vec3 DUSK_MIST = vec3(0.24, 0.31, 0.36);
+// Dusk blue, sRGB 0.24/0.31/0.36 as the prototype gives it, in linear.
+const vec3 DUSK_MIST = vec3(0.043, 0.076, 0.106);
 const vec3 GLOW_COLOUR = vec3(1.0, 0.78, 0.45);
+// The least light a creature gets at dusk: about half its day brightness on screen.
+const float DUSK_CREATURE_FLOOR = 0.3;
 
 // World size of the leaf-shadow dapple.
 const float DAPPLE_SIZE = 1.4;
