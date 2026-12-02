@@ -1,0 +1,46 @@
+shader_type spatial;
+render_mode ambient_light_disabled, specular_disabled, cull_disabled;
+// A painted creature: a card that turns about the vertical to face the camera, cut at half alpha so it sorts against
+// the props by depth. The part its mask marks is repainted in the player's colour at the painting's own brightness,
+// so the shading stays. Like the painted cards, the sun only tints it and darkens it in shadow.
+
+uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
+// 1 where the creature is painted in its own colour, which takes the player's colour.
+uniform sampler2D mask : hint_default_black, filter_linear_mipmap_anisotropic;
+// The player's colour. Godot hands it over in linear, and the recolour below converts it once more, as the
+// prototype did. That darkens and saturates it: P1's drum is crimson rather than brick red, the look benjamin approved.
+uniform vec3 player : source_color = vec3(1.0);
+// The masked part's mean sRGB brightness (assets/painted/band.json).
+uniform float ref_luma = 0.5;
+// Mirrors the view, for the camera's other side.
+uniform bool flip = false;
+uniform float shadow_floor = 0.55;
+
+void vertex() {
+	vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[2].xyz));
+	vec3 back = normalize(cross(right, vec3(0.0, 1.0, 0.0)));
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(
+		vec4(right * length(MODEL_MATRIX[0].xyz), 0.0),
+		vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0),
+		vec4(back * length(MODEL_MATRIX[2].xyz), 0.0),
+		MODEL_MATRIX[3]);
+	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
+}
+
+void fragment() {
+	vec2 uv = flip ? vec2(1.0 - UV.x, UV.y) : UV;
+	vec4 c = texture(tex, uv);
+	float m = texture(mask, uv).r;
+	vec3 srgb = pow(c.rgb, vec3(1.0 / 2.2));
+	float k = dot(srgb, vec3(0.3, 0.59, 0.11)) / ref_luma;
+	ALBEDO = mix(c.rgb, pow(clamp(player * k, 0.0, 1.0), vec3(2.2)), m);
+	ALPHA = c.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+}
+
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) {
+		vec3 hue = LIGHT_COLOR / max(max(LIGHT_COLOR.r, LIGHT_COLOR.g), max(LIGHT_COLOR.b, 1e-4));
+		DIFFUSE_LIGHT += hue * mix(shadow_floor, 1.0, ATTENUATION);
+	}
+}
