@@ -19,6 +19,13 @@ global uniform vec4 painted_pool_2;
 global uniform vec4 painted_pool_3;
 global uniform vec4 painted_pool_4;
 global uniform vec4 painted_pool_5;
+// 1 at dusk, 0 by day: the mist at the world's edge turns from pale teal to dusk blue.
+global uniform float painted_dusk;
+// How much the glowing mushrooms glow of themselves, on top of the light (0 by day).
+global uniform float painted_glow;
+
+const vec3 DUSK_MIST = vec3(0.24, 0.31, 0.36);
+const vec3 GLOW_COLOUR = vec3(1.0, 0.78, 0.45);
 
 // World size of the leaf-shadow dapple.
 const float DAPPLE_SIZE = 1.4;

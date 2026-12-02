@@ -9,6 +9,9 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 uniform vec3 tint : source_color = vec3(0.9, 0.95, 0.95);
 uniform vec3 mist : source_color = vec3(0.58, 0.69, 0.67);
 // The share of the card's height below the ground, and how far above that it takes to fade in.
+// 1 at dusk: the back layer darkens and its foot takes the dusk mist (painted_light.gdshaderinc).
+global uniform float painted_dusk;
+
 uniform float foot = 0.15;
 uniform float fade = 0.14;
 
@@ -19,7 +22,9 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = mix(mist, texture(tex, UV).rgb * tint, smoothstep(foot, foot + fade, 1.0 - UV.y));
+	vec3 m = mix(mist, vec3(0.24, 0.31, 0.36), painted_dusk);
+	vec3 t = mix(tint, vec3(0.3, 0.36, 0.42), painted_dusk);
+	ALBEDO = mix(m, texture(tex, UV).rgb * t, smoothstep(foot, foot + fade, 1.0 - UV.y));
 	// Drawn with the transparent pieces, after the sky, so the sky doesn't cover it.
 	ALPHA = 1.0;
 }

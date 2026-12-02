@@ -152,6 +152,14 @@ painted_dapple={
 "type": "float",
 "value": 0.0
 }
+painted_dusk={
+"type": "float",
+"value": 0.0
+}
+painted_glow={
+"type": "float",
+"value": 0.0
+}
 painted_scatter={
 "type": "float",
 "value": 0.0

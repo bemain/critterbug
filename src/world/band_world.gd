@@ -16,6 +16,8 @@ extends Node3D
 ## nobody is stuck. Leaving drops the conversation where it is.
 ##
 ## Run on its own, it spawns one keyboard player and one per connected gamepad, and leaving quits.
+##
+## In a debug build, F9 turns the area's dusk ([member PaintedLight.dusk]) on and off.
 
 ## The area the band starts in.
 const FIRST_AREA := "res://src/world/World.tscn"
@@ -85,6 +87,13 @@ func _physics_process(_delta: float) -> void:
 		if area.is_ancestor_of(exit) and exit.holds(band.characters):
 			_travel(exit.to_area, exit.to_entrance)
 			return
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if OS.is_debug_build() and event.is_pressed() and not event.is_echo() and event.keycode == KEY_F9:
+		var light: PaintedLight = area.get_node_or_null("PaintedLight")
+		if light:
+			light.dusk = not light.dusk
 
 
 func _input(event: InputEvent) -> void:
