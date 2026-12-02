@@ -11,7 +11,7 @@ const COLORS: Array[Color] = [
 	Color(0.72, 0.26, 0.2), Color(0.25, 0.45, 0.72), Color(0.35, 0.6, 0.3), Color(0.88, 0.8, 0.34),
 ]
 ## The creature of each player number, P1 to P4.
-const CREATURES: Array[String] = ["drumback", "tubabeetle", "marimbug", "hornmoth"]
+const CREATURES: Array[String] = ["squeezebox", "tubabeetle", "marimbug", "hornmoth"]
 
 ## How fast a character walks, in units per second.
 const SPEED := 2.5

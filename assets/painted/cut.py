@@ -321,6 +321,8 @@ BAND = {
     "tubabeetle": ("creatures/A1-tubabeetle.jpg", False, hue_mask(290, 352, 0.22)),
     "marimbug": ("creatures/A2-marimbug.jpg", False, hue_mask(340, 18, 0.35, 0.45)),
     "hornmoth": ("creatures/A3-hornmoth.jpg", True, hue_mask(70, 170, 0.05, 0.35)),
+    # The pale blue bellows; the darker teal shell and button plates are darker.
+    "squeezebox": ("creatures/A5-squeezebox.jpg", True, hue_mask(185, 225, 0.05, 0.55)),
 }
 refs = {}
 for creature, (sheet, bottom, mask) in BAND.items():
