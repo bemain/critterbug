@@ -8,7 +8,8 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 // 1 where the creature is painted in its own colour, which takes the player's colour.
 uniform sampler2D mask : hint_default_black, filter_linear_mipmap_anisotropic;
 // The player's colour. Godot hands it over in linear, and the recolour below converts it once more, as the
-// prototype did. That darkens and saturates it: P1's drum is crimson rather than brick red, the look benjamin approved.
+// prototype did. That darkens and saturates it: P1's bellows are crimson rather than brick red. This is on purpose,
+// don't fix it: benjamin chose these richer colours over the literal COLORS values (2026-12-02).
 uniform vec3 player : source_color = vec3(1.0);
 // The masked part's mean sRGB brightness (assets/painted/band.json).
 uniform float ref_luma = 0.5;
