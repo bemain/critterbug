@@ -11,7 +11,7 @@ const LUMA := "res://assets/painted/band.json"
 
 ## How tall each creature stands in its front view, in units. The other views keep its scale per pixel, so it
 ## doesn't change size as it turns.
-const HEIGHTS := {"drumback": 0.8, "squeezebox": 0.8, "tubabeetle": 1.0, "marimbug": 0.85, "hornmoth": 0.95}
+const HEIGHTS := {"drumback": 0.8, "squeezebox": 0.9, "tubabeetle": 1.0, "marimbug": 0.85, "hornmoth": 0.95}
 ## The way each sheet paints its mirrored views (three-quarter front, profile, three-quarter back) heading: true for
 ## right. Every sheet paints the first two heading left; only Tubabeetle paints its three-quarter back heading left.
 const HEADS_RIGHT := {
