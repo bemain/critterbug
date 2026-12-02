@@ -34,6 +34,9 @@ const PLANT_RADIUS := {"tree": 0.19, "stem1": 0.2, "stem2": 0.2, "stem3": 0.2, "
 ## Where a card's foot stands, as a share of its width from the left, for paintings whose foot isn't in the middle.
 ## The card turns and mirrors about its foot.
 const FOOT := {"bell": 0.32}
+## A deep shadow under plants whose painted foot ends in a broad edge, as a share of their width across and deep,
+## so the edge reads as resting in shade instead of floating on bright moss.
+const PLANT_SHADOW := {"tree": Vector2(1.3, 0.7)}
 
 ## The line the cobbled path follows; the strewn detail follows it. None: only the spots.
 @export var path: Path3D
@@ -49,6 +52,7 @@ const FOOT := {"bell": 0.32}
 var _upright := {}
 var _flat := {}
 var _shadows: Array[Transform3D] = []
+var _deep_shadows: Array[Transform3D] = []
 ## Solid cards' cylinders: x, radius, z; and their heights.
 var _blocks: Array[Vector3] = []
 var _block_heights: Array[float] = []
@@ -85,6 +89,7 @@ func rebuild() -> void:
 	_upright.clear()
 	_flat.clear()
 	_shadows.clear()
+	_deep_shadows.clear()
 	_blocks.clear()
 	_block_heights.clear()
 	_clear_rects.clear()
@@ -100,7 +105,9 @@ func rebuild() -> void:
 	for image: String in _flat:
 		_add_internal(_multimesh(image, _flat[image], false))
 	if not _shadows.is_empty():
-		_add_internal(_shadow_multimesh())
+		_add_internal(_shadow_multimesh(_shadows, 0.0, 0.5))
+	if not _deep_shadows.is_empty():
+		_add_internal(_shadow_multimesh(_deep_shadows, 0.5, 0.9))
 	if not _blocks.is_empty() and not Engine.is_editor_hint():
 		_add_internal(_body())
 	_building = false
@@ -126,6 +133,9 @@ func plant(image: String, at: Vector3, height: float, rng: RandomNumberGenerator
 	_blocks.append(Vector3(at.x, width * PLANT_RADIUS[image], at.z))
 	_block_heights.append(height)
 	_clear_rects.append(Rect2(at.x - width * 0.3, at.z - width * 0.3, width * 0.6, width * 0.6))
+	if PLANT_SHADOW.has(image):
+		var size: Vector2 = PLANT_SHADOW[image] * width
+		_deep_shadows.append(Transform3D(Basis.from_scale(Vector3(size.x, 1, size.y)), at + Vector3(0, 0.014, 0)))
 
 
 ## A piece [param length] units long lying flat at [param at], turned at random.
@@ -258,11 +268,14 @@ func _multimesh(image: String, transforms: Array, upright: bool) -> MultiMeshIns
 	return _instances(mesh, transforms)
 
 
-## Soft dark ovals under the cards; they lie over the ground's moss patches, among its leaves.
-func _shadow_multimesh() -> MultiMeshInstance3D:
+## Soft dark ovals under the cards; they lie over the ground's moss patches, among its leaves. Each is at its darkest,
+## [param strength], out to [param core] of its radius, then fades to nothing at its rim.
+func _shadow_multimesh(transforms: Array[Transform3D], core: float, strength: float) -> MultiMeshInstance3D:
 	var gradient := Gradient.new()
 	gradient.set_color(0, Color(0.03, 0.1, 0.1, 0.9))
 	gradient.set_color(1, Color(0.03, 0.1, 0.1, 0.0))
+	if core > 0.0:
+		gradient.add_point(core, Color(0.03, 0.1, 0.1, 0.9))
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.fill = GradientTexture2D.FILL_RADIAL
@@ -270,14 +283,14 @@ func _shadow_multimesh() -> MultiMeshInstance3D:
 	texture.fill_to = Vector2(0.5, 0.0)
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = texture
-	material.albedo_color = Color(1, 1, 1, 0.5)
+	material.albedo_color = Color(1, 1, 1, strength)
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.render_priority = -1
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE
 	plane.material = material
-	return _instances(plane, _shadows)
+	return _instances(plane, transforms)
 
 
 func _body() -> StaticBody3D:
