@@ -298,7 +298,7 @@ pieces("ground/O3-edges.jpg", "edge", min_area=6000, join=6, keep=[1, 2, 3, 5])
 pieces("ground/O4-twigs.jpg", "twig", min_area=2000, join=10)
 
 # The World's giant plants and their fallen petals, painted on magenta.
-magenta("props/T1-tree-trunk.jpg", "tree", 1600, fade=0.04, numbered=False)
+magenta("props/T1-tree-trunk.jpg", "tree", 1600, fade=0.10, numbered=False)
 magenta("props/T2-flower-stems.jpg", "stem", 1400, fade=0.05)
 magenta("props/T3-bell-flower.jpg", "bell", 1200, fade=0.05, numbered=False)
 magenta("ground/O5-petals.jpg", "petal", 512)
