@@ -28,7 +28,7 @@ const FIELD_CLUMPS_PER_UNIT2 := 0.1
 ## Mushrooms are darker than their painting, so they don't outshine everything else.
 const MUSHROOM_TINT := Color(0.62, 0.66, 0.64)
 ## Fallen petals are the palest thing on the ground; this sits them in.
-const PETAL_TINT := Color(0.8, 0.8, 0.8)
+const PETAL_TINT := Color(0.65, 0.65, 0.65)
 ## A giant plant's collision radius, as a share of its painting's width: the trunk or stems, not the roots and leaves.
 const PLANT_RADIUS := {"tree": 0.19, "stem1": 0.2, "stem2": 0.2, "stem3": 0.2, "bell": 0.04}
 ## Where a card's foot stands, as a share of its width from the left, for paintings whose foot isn't in the middle.

@@ -56,7 +56,7 @@ func dress(props: PaintedProps) -> void:
 		if kind != Kind.TREE:
 			for i in PETALS_PER_FLOWER:
 				var spread := Vector3(rng.randf_range(-1.6, 1.6), 0, rng.randf_range(-1.6, 1.6))
-				props.lie("petal%d" % rng.randi_range(1, 8), at + spread, rng.randf_range(0.35, 0.6), rng)
+				props.lie("petal%d" % rng.randi_range(1, 8), at + spread, rng.randf_range(0.26, 0.45), rng)
 		return
 	if kind != Kind.CLUSTER:
 		props.stand(pick(rng, kind), at, size, rng, solid and kind == Kind.BOULDER)
