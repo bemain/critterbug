@@ -1218,7 +1218,7 @@ kind = 7
 size = 0.30
 
 [node name="Lantern6" type="Marker3D" parent="PaintedProps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.11, 0, 32.64)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.83, 0, 32.05)
 script = ExtResource("prop_spot_r")
 kind = 6
 size = 0.55
