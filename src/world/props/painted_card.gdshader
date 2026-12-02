@@ -13,6 +13,9 @@ uniform float side_rag = 0.14;
 uniform float fade_min = 3.5;
 uniform float fade_max = 4.0;
 uniform float shadow_floor = 0.55;
+// The share of the card's height, from its bottom, over which it dithers away, so a painted foot that ends in a broad
+// edge melts into the ground instead of being cut along it. 0: no fade.
+uniform float foot_fade = 0.0;
 
 void vertex() {
 	// Face the camera about the vertical axis, keeping the instance's scale (a negative x scale mirrors the card).
@@ -42,8 +45,12 @@ float pc_noise(float p) {
 
 void fragment() {
 	const vec3 magic = vec3(0.06711056, 0.00583715, 52.9829189);
+	float dither = fract(magic.z * fract(dot(FRAGCOORD.xy, magic.xy)));
 	float fade = smoothstep(fade_min, fade_max, length(VERTEX));
-	if (fade < 0.001 || fade < fract(magic.z * fract(dot(FRAGCOORD.xy, magic.xy)))) {
+	if (foot_fade > 0.0) {
+		fade *= smoothstep(0.0, foot_fade, 1.0 - UV.y);
+	}
+	if (fade < 0.001 || fade < dither) {
 		discard;
 	}
 	vec4 c = texture(tex, UV);
