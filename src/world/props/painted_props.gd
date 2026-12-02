@@ -36,7 +36,9 @@ const PLANT_RADIUS := {"tree": 0.19, "stem1": 0.2, "stem2": 0.2, "stem3": 0.2, "
 const FOOT := {"bell": 0.32}
 ## A deep shadow under plants whose painted foot ends in a broad edge, as a share of their width across and deep,
 ## so the edge reads as resting in shade instead of floating on bright moss.
-const PLANT_SHADOW := {"tree": Vector2(1.3, 0.7)}
+const PLANT_SHADOW := {"tree": Vector2(1.0, 0.45)}
+## Cards whose painted foot ends in a broad edge dither away over this share of their height from the bottom.
+const FOOT_FADE := {"tree": 0.12}
 
 ## The line the cobbled path follows; the strewn detail follows it. None: only the spots.
 @export var path: Path3D
@@ -107,7 +109,7 @@ func rebuild() -> void:
 	if not _shadows.is_empty():
 		_add_internal(_shadow_multimesh(_shadows, 0.0, 0.5))
 	if not _deep_shadows.is_empty():
-		_add_internal(_shadow_multimesh(_deep_shadows, 0.5, 0.9))
+		_add_internal(_shadow_multimesh(_deep_shadows, 0.3, 0.6))
 	if not _blocks.is_empty() and not Engine.is_editor_hint():
 		_add_internal(_body())
 	_building = false
@@ -254,6 +256,7 @@ func _multimesh(image: String, transforms: Array, upright: bool) -> MultiMeshIns
 		material.shader = CARD_SHADER
 		if image == "mushrooms":
 			material.set_shader_parameter("tint", MUSHROOM_TINT)
+		material.set_shader_parameter("foot_fade", FOOT_FADE.get(image, 0.0))
 		mesh = quad
 	else:
 		var plane := PlaneMesh.new()
