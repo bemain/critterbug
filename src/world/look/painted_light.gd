@@ -23,7 +23,7 @@ const POOL_COUNT := 6
 		scatter_cell = value
 		_apply()
 ## Multiplies colour outside the light.
-@export var shade := Color(0.76, 0.84, 0.8):
+@export var shade := Color(0.82, 0.72, 0.8):
 	set(value):
 		shade = value
 		_apply()
