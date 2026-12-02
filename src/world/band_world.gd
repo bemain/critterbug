@@ -56,6 +56,7 @@ var is_menu_open: bool:
 
 func _ready() -> void:
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	add_child(PaintedFilter.new())
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
@@ -66,6 +67,7 @@ func _ready() -> void:
 	layer.add_child(_fade)
 	band = Band.new()
 	add_child(band)
+	band.camera.add_child(Framing.new())
 	_load_area(FIRST_AREA)
 	if get_tree().current_scene == self:
 		band.spawn(Band.local_players())

@@ -3,7 +3,9 @@ render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 // A painted card standing upright (grass, tufts, mushrooms, boulders, small stones): it turns about the vertical to
 // face the camera and is cut at half alpha, so it sorts against the band by depth. Where the painting runs off the
 // card's side, the cut wanders instead of running straight down. It fades out with a dither right in front of the
-// camera. Like the painted ground, it keeps its painted colour: the sun only tints it and darkens it in shadow.
+// camera. Like the painted ground, the sun only tints it; the painted light (painted_light.gdshaderinc) lights it.
+
+#include "res://src/world/look/painted_light.gdshaderinc"
 
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 uniform vec3 tint : source_color = vec3(0.88, 0.94, 0.94);
@@ -12,7 +14,6 @@ uniform float side_rag = 0.14;
 // Distance from the camera over which a card fades in.
 uniform float fade_min = 3.5;
 uniform float fade_max = 4.0;
-uniform float shadow_floor = 0.55;
 // The share of the card's height, from its bottom, over which it dithers away, so a painted foot that ends in a broad
 // edge melts into the ground instead of being cut along it. 0: no fade.
 uniform float foot_fade = 0.0;
@@ -54,7 +55,7 @@ void fragment() {
 		discard;
 	}
 	vec4 c = texture(tex, UV);
-	ALBEDO = c.rgb * tint;
+	ALBEDO = painted_light(c.rgb * tint, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0 - UV.y);
 	float edge = min(UV.x, 1.0 - UV.x) / max(side_rag, 1e-4);
 	float wobble = pc_noise(UV.y * 11.0 + step(0.5, UV.x) * 31.0) * 0.7 + pc_noise(UV.y * 37.0) * 0.3;
 	ALPHA = c.a * step(wobble, edge);
@@ -65,6 +66,6 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		// The sun's hue, not its strength, so the painting keeps its brightness and only warms.
 		vec3 hue = LIGHT_COLOR / max(max(LIGHT_COLOR.r, LIGHT_COLOR.g), max(LIGHT_COLOR.b, 1e-4));
-		DIFFUSE_LIGHT += hue * mix(shadow_floor, 1.0, ATTENUATION);
+		DIFFUSE_LIGHT += hue;
 	}
 }

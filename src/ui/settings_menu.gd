@@ -1,5 +1,6 @@
 extends Control
-## Settings: the audio latency, measured by tapping along to clicks or nudged by hand.
+## Settings: the audio latency, measured by tapping along to clicks or nudged by hand, and how strong the painterly
+## filter over the world is.
 
 signal back_pressed()
 
@@ -22,6 +23,7 @@ const MIN_TAP_GAP_S := 0.15
 @onready var result_row: Control = $VBoxContainer/Result
 @onready var apply_button: Button = $VBoxContainer/Result/ApplyButton
 @onready var clicks: AudioStreamPlayer = $Clicks
+@onready var filter_button: Button = $VBoxContainer/FilterButton
 
 var _beat_s := 60.0 / CALIBRATION_BPM
 ## The positions in the click track at which the player tapped, during calibration.
@@ -35,6 +37,7 @@ func _ready() -> void:
 	clicks.finished.connect(_finish_calibration)
 	visibility_changed.connect(_on_visibility_changed)
 	_show_latency()
+	_show_filter()
 
 
 func _on_visibility_changed() -> void:
@@ -50,6 +53,17 @@ func _on_visibility_changed() -> void:
 
 func _show_latency() -> void:
 	latency_label.text = "%d ms" % roundi(Songs.audio_latency_ms)
+
+
+func _show_filter() -> void:
+	filter_button.text = "Painted filter: %s" % PaintedFilter.NAMES[Songs.painted_filter]
+
+
+## Strong, then light, then off, then strong again.
+func _on_filter_button_pressed() -> void:
+	Songs.painted_filter = posmod(Songs.painted_filter - 1, PaintedFilter.Level.size())
+	_show_filter()
+	get_tree().call_group("painted_filters", "apply")
 
 
 func _nudge(step_ms: float) -> void:
