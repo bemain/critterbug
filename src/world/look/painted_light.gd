@@ -97,12 +97,12 @@ func _apply() -> void:
 	rs.global_shader_parameter_set("painted_scatter_cell", scatter_cell)
 	_light_up()
 	_set_pools(_nearest(_lit) if dusk else pools)
+	# Not in the editor: AreaExit isn't a tool script there, and the scene's saved Environment keeps its day values.
+	if Engine.is_editor_hint():
+		return
 	for exit: Node in get_parent().find_children("*", "Area3D", true, false):
 		if exit is AreaExit:
 			exit.dusk = dusk
-	if Engine.is_editor_hint():
-		return
-	# Not in the editor, so the scene's saved Environment keeps its day values.
 	for env: WorldEnvironment in get_parent().find_children("*", "WorldEnvironment", false, false):
 		env.environment.glow_enabled = dusk
 		env.environment.glow_intensity = 0.7
