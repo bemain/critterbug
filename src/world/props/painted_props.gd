@@ -268,8 +268,8 @@ func _multimesh(image: String, transforms: Array, upright: bool) -> MultiMeshIns
 	return _instances(mesh, transforms)
 
 
-## Soft dark ovals under the cards; they lie over the ground's moss patches, among its leaves. Each is at its darkest,
-## [param strength], out to [param core] of its radius, then fades to nothing at its rim.
+## Soft dark ovals under the cards; they lie over the ground's moss patches, among its leaves. Each is at its darkest
+## (0.9 of [param strength]) out to [param core] of its radius, then fades to nothing at its rim.
 func _shadow_multimesh(transforms: Array[Transform3D], core: float, strength: float) -> MultiMeshInstance3D:
 	var gradient := Gradient.new()
 	gradient.set_color(0, Color(0.03, 0.1, 0.1, 0.9))
