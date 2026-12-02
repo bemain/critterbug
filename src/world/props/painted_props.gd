@@ -15,8 +15,6 @@ const STONE := preload("res://src/world/props/painted_stone.tres")
 const PIECES := "res://assets/painted/%s.webp"
 ## Cards sink into the ground by this share of their height, so their painted foot doesn't float.
 const SINK := 0.03
-## Paintings whose painted ground runs wider than their foot sink deeper, so the ground hides its straight lower edge.
-const SINK_BY_IMAGE := {"tree": 0.09}
 ## A solid card's collision width, as a share of its painting's width.
 const SOLID_WIDTH := 0.7
 ## Path-edge detail per unit of path, and how far from the path's middle it lies.
@@ -113,7 +111,7 @@ func rebuild() -> void:
 func stand(image: String, at: Vector3, height: float, rng: RandomNumberGenerator, solid := false) -> void:
 	var flip := -1.0 if rng.randf() < 0.5 else 1.0
 	var basis := Basis.from_scale(Vector3(height * flip, height, height))
-	_upright.get_or_add(image, []).append(Transform3D(basis, at - Vector3(0, height * SINK_BY_IMAGE.get(image, SINK), 0)))
+	_upright.get_or_add(image, []).append(Transform3D(basis, at - Vector3(0, height * SINK, 0)))
 	var width := height * _aspect(image)
 	if solid:
 		_blocks.append(Vector3(at.x, width * SOLID_WIDTH * 0.5, at.z))
