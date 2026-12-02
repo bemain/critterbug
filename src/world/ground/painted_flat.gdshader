@@ -10,6 +10,8 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 uniform float feather = 0.25;
 // Moss patches: a round, lumpy outline in place of the card's square one.
 uniform bool round_shape = false;
+// Darkens a piece that would outshine the ground.
+uniform vec3 tint : source_color = vec3(1.0);
 uniform float shadow_floor = 0.55;
 
 varying vec3 wp;
@@ -41,7 +43,7 @@ void fragment() {
 	vec2 e = min(UV, 1.0 - UV) * 2.0;
 	float inside = round_shape ? 1.0 - length(UV - 0.5) * 2.0 : min(e.x, e.y);
 	a *= smoothstep(0.0, feather, inside + n * feather * 1.6);
-	ALBEDO = c.rgb;
+	ALBEDO = c.rgb * tint;
 	ALPHA = a;
 }
 

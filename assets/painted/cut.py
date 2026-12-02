@@ -226,6 +226,53 @@ def single(name, prefix, fade=0.0):
     save(unmix(img, a, bg_of(img)), a, prefix, fade=fade, erode=0)
 
 
+def local_bg(img, step=8, sigma=40):
+    """A magenta sheet's background colour at every pixel, so a gradient background keys too: the clearly magenta
+    pixels, averaged with a wide blur, spread into the art by normalised convolution."""
+    small = img[::step, ::step]
+    r, g, b = small[..., 0], small[..., 1], small[..., 2]
+    is_bg = (g < 0.35) & (r > 0.6) & (b > 0.55) & (np.minimum(r, b) - g > 0.35)
+    w = ndimage.gaussian_filter(is_bg.astype(np.float32), sigma / step)
+    c = np.stack([ndimage.gaussian_filter(small[..., k] * is_bg, sigma / step) for k in range(3)], -1)
+    est = c / np.maximum(w, 1e-4)[..., None]
+    # Far inside a big piece no background is near: use the sheet's median there.
+    est = np.where((w > 1e-3)[..., None], est, np.median(small[is_bg], axis=0))
+    zoom = (img.shape[0] / est.shape[0], img.shape[1] / est.shape[1], 1)
+    return ndimage.zoom(est, zoom, order=1)[: img.shape[0], : img.shape[1]]
+
+
+def despill(rgb, a):
+    """The art has no magenta, so red and blue above the green level is background: JPEG edges, and the generator's
+    pinkish shadow under the bases, which the key keeps solid. Take it out of the colour, and fade out mostly magenta
+    pixels."""
+    excess = np.clip(np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1], 0, None)
+    fixed = rgb.copy()
+    fixed[..., 0] -= excess
+    fixed[..., 2] -= excess
+    return fixed, a * np.clip(1 - (excess - 0.12) / 0.2, 0, 1)
+
+
+def magenta(name, prefix, size, fade=0.0, numbered=True, lo=0.1, hi=0.3, min_area=20000, join=20):
+    """Pieces painted on magenta (PROMPTS-9): a key against the local background, unmix, then despill."""
+    img = load(name)
+    bg = local_bg(img)
+    d = np.linalg.norm(img - bg, axis=2)
+    a = np.clip((d - lo) / (hi - lo), 0, 1)
+    closed = ndimage.binary_closing(a > 0.5, iterations=3)
+    holes, n = ndimage.label(ndimage.binary_fill_holes(closed) & ~closed)
+    sizes = ndimage.sum(np.ones_like(holes), holes, range(1, n + 1))
+    small = np.isin(holes, 1 + np.nonzero(sizes < img.shape[0] * img.shape[1] * 0.0002)[0])
+    a = np.maximum(a, ndimage.binary_erosion(closed | small, iterations=2).astype(np.float32))
+    rgb, a = despill(unmix(img, a, bg), a)
+    lab, _ = ndimage.label(ndimage.binary_dilation(a > 0.3, iterations=join))
+    found = [(sl, lab[sl] == i + 1) for i, sl in enumerate(ndimage.find_objects(lab)) if (lab[sl] == i + 1).sum() >= min_area]
+    found.sort(key=lambda f: (round(f[0][0].start / 400), f[0][1].start))
+    for k, (sl, part) in enumerate(found):
+        sub = np.zeros_like(a)
+        sub[sl] = a[sl] * part
+        save(rgb, sub, f"{prefix}{k + 1}" if numbered else prefix, fade=fade, size=size)
+
+
 def tile(name, prefix):
     """The image as given, downscaled; the ground shader hides a tile's seams with mirrored repeats."""
     im = Image.open(src / name).convert("RGB")
@@ -249,6 +296,12 @@ pieces("ground/O1-moss.jpg", "moss", min_area=3000, join=10, fill=False, matted=
 pieces("ground/O2-leaves.jpg", "leaf", min_area=1500, join=8)
 pieces("ground/O3-edges.jpg", "edge", min_area=6000, join=6, keep=[1, 2, 3, 5])
 pieces("ground/O4-twigs.jpg", "twig", min_area=2000, join=10)
+
+# The World's giant plants and their fallen petals, painted on magenta.
+magenta("props/T1-tree-trunk.jpg", "tree", 1600, fade=0.04, numbered=False)
+magenta("props/T2-flower-stems.jpg", "stem", 1400, fade=0.05)
+magenta("props/T3-bell-flower.jpg", "bell", 1200, fade=0.05, numbered=False)
+magenta("ground/O5-petals.jpg", "petal", 512)
 
 # Ground and rock tiles, the glowing back layer, and the blurred framing grass in front of the camera.
 tile("ground/G3-moss-floor.jpg", "floor")
