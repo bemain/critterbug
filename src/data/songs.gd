@@ -20,7 +20,7 @@ var config_path: String = "user://songs.cfg"
 ## How strong the painterly filter over the world is (a [enum PaintedFilter.Level]), set in the settings. Saved as
 ## soon as it changes.
 var painted_filter: int:
-	get: return config.get_value("Graphics", "painted_filter", PaintedFilter.Level.STRONG)
+	get: return clampi(config.get_value("Graphics", "painted_filter", PaintedFilter.Level.STRONG), 0, PaintedFilter.Level.size() - 1)
 	set(value):
 		config.set_value("Graphics", "painted_filter", value)
 		config.save(config_path)
