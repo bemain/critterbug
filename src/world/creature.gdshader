@@ -7,7 +7,8 @@ render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 // 1 where the creature is painted in its own colour, which takes the player's colour.
 uniform sampler2D mask : hint_default_black, filter_linear_mipmap_anisotropic;
-uniform vec3 player : source_color = vec3(1.0);
+// The player's colour in sRGB. It has no source_color hint, because the shader converts it to linear itself.
+uniform vec3 player = vec3(1.0);
 // The masked part's mean sRGB brightness (assets/painted/band.json).
 uniform float ref_luma = 0.5;
 // Mirrors the view, for the camera's other side.

@@ -79,7 +79,7 @@ func _show_view_towards(eye: Vector3) -> void:
 		_silhouette.set_shader_parameter("tex", _views[view])
 		var per_pixel: float = HEIGHTS[_kind] / _views[0].get_height()
 		_card.scale = Vector3(_views[view].get_width() * per_pixel, _views[view].get_height() * per_pixel, 1)
-	# A negative angle means the camera is on the creature's left, so it sees it heading right.
+	# A negative angle means the camera is on the creature's right, so it sees it heading right.
 	var flip: bool = view in [1, 2, 3] and (angle < 0.0) != HEADS_RIGHT[_kind][view - 1]
 	_material.set_shader_parameter("flip", flip)
 	_silhouette.set_shader_parameter("flip", flip)
