@@ -5,7 +5,9 @@ class_name PaintedLight extends Node
 ## LANTERN and GLOWCAP [PropSpot]s), whose flames and caps glow. The painted shaders read it from shader globals,
 ## which this sets while the area is in the tree, also in the editor.
 
-const POOL_COUNT := 6
+const POOL_COUNT := 16
+## Over this many units a dusk pool fades out before a nearer one takes its slot, so no light pops on or off.
+const POOL_FADE := 4.0
 
 ## Dusk, from the prototype's round 14 dusk.
 const DUSK_SHADE := Vector3(0.08, 0.2, 0.37)
@@ -24,7 +26,7 @@ const GLOWCAP_POOL := Vector2(0.8, 0.55)
 	set(value):
 		dusk = value
 		_apply()
-## Up to six pools placed by hand: world x, world z, radius, strength. Strong ones (radius 2.3, strength 1) where the
+## Pools placed by hand: world x, world z, radius, strength. Strong ones (radius 2.3, strength 1) where the
 ## band gathers, smaller ones (radius 1.2-1.8, strength 0.6-0.8) to light a spot.
 @export var pools: Array[Vector4] = []:
 	set(value):
@@ -61,7 +63,7 @@ const GLOWCAP_POOL := Vector2(0.8, 0.55)
 		dapple = value
 		_apply()
 
-## The dusk pools: the lights' and dusk_pools; the six nearest the view are drawn.
+## The dusk pools: the lights' and dusk_pools; the nearest to the view are drawn.
 var _lit: Array[Vector4] = []
 var _flames: Array[MeshInstance3D] = []
 
@@ -139,7 +141,7 @@ func _light_up() -> void:
 	_lit.append_array(dusk_pools)
 
 
-## The [constant POOL_COUNT] pools nearest where the camera looks at the ground.
+## The [constant POOL_COUNT] pools nearest where the camera looks at the ground, the farthest fading out.
 func _nearest(from: Array[Vector4]) -> Array[Vector4]:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or from.size() <= POOL_COUNT:
@@ -151,7 +153,13 @@ func _nearest(from: Array[Vector4]) -> Array[Vector4]:
 	var spot := Vector2(focus.x, focus.z)
 	var sorted := from.duplicate()
 	sorted.sort_custom(func(a: Vector4, b: Vector4): return spot.distance_to(Vector2(a.x, a.y)) < spot.distance_to(Vector2(b.x, b.y)))
-	return sorted.slice(0, POOL_COUNT)
+	# Each pool dims as it nears the first one left out, so a pool is at zero when the two swap.
+	var edge := spot.distance_to(Vector2(sorted[POOL_COUNT].x, sorted[POOL_COUNT].y))
+	var near: Array[Vector4] = []
+	for p: Vector4 in sorted.slice(0, POOL_COUNT):
+		var fade := clampf((edge - spot.distance_to(Vector2(p.x, p.y))) / POOL_FADE, 0.0, 1.0)
+		near.append(Vector4(p.x, p.y, p.z, p.w * fade))
+	return near
 
 
 func _set_pools(list: Array[Vector4]) -> void:
