@@ -38,7 +38,7 @@ const FOOT := {"bell": 0.32}
 ## so the edge reads as resting in shade instead of floating on bright moss.
 const PLANT_SHADOW := {"tree": Vector2(1.0, 0.45)}
 ## Cards whose painted foot ends in a broad edge dither away over this share of their height from the bottom.
-const FOOT_FADE := {"tree": 0.12, "cliff1": 0.05, "cliff2": 0.05, "cliff3": 0.05, "cliffend": 0.05}
+const FOOT_FADE := {"tree": 0.12, "cliff1": 0.2, "cliff2": 0.2, "cliff3": 0.2, "cliffend": 0.2}
 
 ## The line the cobbled path follows; the strewn detail follows it. None: only the spots.
 @export var path: Path3D
