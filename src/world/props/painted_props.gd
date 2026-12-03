@@ -38,7 +38,7 @@ const FOOT := {"bell": 0.32}
 ## so the edge reads as resting in shade instead of floating on bright moss.
 const PLANT_SHADOW := {"tree": Vector2(1.0, 0.45)}
 ## Cards whose painted foot ends in a broad edge dither away over this share of their height from the bottom.
-const FOOT_FADE := {"tree": 0.12}
+const FOOT_FADE := {"tree": 0.12, "cliff1": 0.05, "cliff2": 0.05, "cliff3": 0.05, "cliffend": 0.05}
 
 ## The line the cobbled path follows; the strewn detail follows it. None: only the spots.
 @export var path: Path3D
@@ -266,6 +266,9 @@ func _multimesh(image: String, transforms: Array, upright: bool) -> MultiMeshIns
 		if image == "mushrooms" or image.begins_with("glowcap"):
 			material.set_shader_parameter("glows", 1.0)
 		material.set_shader_parameter("foot_fade", FOOT_FADE.get(image, 0.0))
+		# A cliff flat's painting runs off its sides; the ragged cut would break those into specks against the sky.
+		if image.begins_with("cliff"):
+			material.set_shader_parameter("side_rag", 0.0)
 		mesh = quad
 	else:
 		var plane := PlaneMesh.new()

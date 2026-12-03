@@ -356,6 +356,57 @@ kind = 11
 size = 4.6
 variant = 2
 
+[node name="CliffEPocket1" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.100, 0, -1.0)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 0
+
+[node name="CliffEPocket2" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.125, 0, -2.8)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 1
+
+[node name="CliffEPocket3" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.121, 0, -4.6)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 2
+
+[node name="CliffEPocketFoot1" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 0, -0.6)
+script = ExtResource("prop_spot_r")
+size = 0.85
+solid = false
+
+[node name="CliffEPocketFoot2" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 0, -1.9)
+script = ExtResource("prop_spot_r")
+size = 0.7
+solid = false
+
+[node name="CliffEPocketFoot3" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 0, -3.2)
+script = ExtResource("prop_spot_r")
+size = 0.8
+solid = false
+
+[node name="CliffEPocketFoot4" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 0, -4.5)
+script = ExtResource("prop_spot_r")
+size = 0.65
+solid = false
+
+[node name="CliffEPocketFoot5" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 0, -5.8)
+script = ExtResource("prop_spot_r")
+size = 0.75
+solid = false
+
 [node name="CliffNWFoot1" type="Marker3D" parent="PaintedProps"]
 transform = Transform3D(-0.9209, 0, -0.3898, 0, 1, 0, 0.3898, 0, -0.9209, -7.40, 0, -6.27)
 script = ExtResource("prop_spot_r")
