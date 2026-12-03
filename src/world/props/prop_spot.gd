@@ -3,11 +3,14 @@ class_name PropSpot extends Marker3D
 ## A hand-placed spot of painted props under an area's PaintedProps: one card, or a cluster of them. Which images it
 ## picks follows from its name, so a spot looks the same every visit and moving it doesn't reshuffle it.
 
-enum Kind { CLUSTER, BOULDER, GRASS, TUFT, MUSHROOM, PEBBLE, LANTERN, GLOWCAP, TREE, STEM, BELL }
+enum Kind { CLUSTER, BOULDER, GRASS, TUFT, MUSHROOM, PEBBLE, LANTERN, GLOWCAP, TREE, STEM, BELL, CLIFF, CLIFF_END }
 
 ## Giant plants: a card that blocks the band at its trunk or stems. The flowers drop petals around them.
 const PLANTS := [Kind.TREE, Kind.STEM, Kind.BELL]
 const PETALS_PER_FLOWER := 3
+## Cliff flats: wide cards standing one behind another, like a stage's side wings. A cliff end tapers towards its
+## painting's right; turn its spot more than a quarter round to mirror it.
+const CLIFFS := [Kind.CLIFF, Kind.CLIFF_END]
 
 ## Image choices per kind of single card.
 const IMAGES := {
@@ -21,6 +24,8 @@ const IMAGES := {
 	Kind.TREE: ["tree"],
 	Kind.STEM: ["stem1", "stem2", "stem3"],
 	Kind.BELL: ["bell"],
+	Kind.CLIFF: ["cliff1", "cliff2", "cliff3"],
+	Kind.CLIFF_END: ["cliffend"],
 }
 
 @export var kind := Kind.CLUSTER:
@@ -34,6 +39,12 @@ const IMAGES := {
 		_changed()
 ## Whether a cluster's or a boulder's boulder blocks the band.
 @export var solid := true
+## Which of a single card's images it shows, from 0 to one less than its kind's image count; -1 picks one from the
+## spot's name. Not for clusters.
+@export var variant := -1:
+	set(value):
+		variant = value
+		_changed()
 
 
 func _ready() -> void:
@@ -51,15 +62,18 @@ func dress(props: PaintedProps) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(name))
 	var at := global_position
+	if kind in CLIFFS:
+		props.cliff(_image(rng), at, size, global_basis.x.x < 0.0)
+		return
 	if kind in PLANTS:
-		props.plant(pick(rng, kind), at, size, rng)
+		props.plant(_image(rng), at, size, rng)
 		if kind != Kind.TREE:
 			for i in PETALS_PER_FLOWER:
 				var spread := Vector3(rng.randf_range(-1.6, 1.6), 0, rng.randf_range(-1.6, 1.6))
 				props.lie("petal%d" % rng.randi_range(1, 8), at + spread, rng.randf_range(0.26, 0.45), rng)
 		return
 	if kind != Kind.CLUSTER:
-		props.stand(pick(rng, kind), at, size, rng, solid and kind == Kind.BOULDER)
+		props.stand(_image(rng), at, size, rng, solid and kind == Kind.BOULDER)
 		return
 	var k := size
 	var out := (global_basis.x * Vector3(1, 0, 1)).normalized()
@@ -81,6 +95,10 @@ func dress(props: PaintedProps) -> void:
 static func pick(rng: RandomNumberGenerator, from: Kind) -> String:
 	var images: Array = IMAGES[from]
 	return images[rng.randi() % images.size()]
+
+
+func _image(rng: RandomNumberGenerator) -> String:
+	return IMAGES[kind][variant] if variant >= 0 else pick(rng, kind)
 
 
 func _changed() -> void:

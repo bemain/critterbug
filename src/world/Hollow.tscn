@@ -3,9 +3,6 @@
 [ext_resource type="Script" path="res://src/world/area_exit.gd" id="12_r"]
 [ext_resource type="Script" path="res://src/world/ground/painted_ground.gd" id="ground_script_r"]
 [ext_resource type="Material" path="res://src/world/ground/painted_ground.tres" id="ground_material_r"]
-[ext_resource type="PackedScene" uid="uid://buld8oytqwydr" path="res://assets/Stylized Nature Megakit/Rock_Medium_1.gltf" id="13_r"]
-[ext_resource type="PackedScene" uid="uid://dqd7c4tuhbenr" path="res://assets/Stylized Nature Megakit/Rock_Medium_2.gltf" id="14_r"]
-[ext_resource type="PackedScene" uid="uid://cu4pnvl0bebke" path="res://assets/Stylized Nature Megakit/Rock_Medium_3.gltf" id="15_r"]
 [ext_resource type="Script" path="res://src/world/props/painted_props.gd" id="props_r"]
 [ext_resource type="Script" path="res://src/world/props/prop_spot.gd" id="prop_spot_r"]
 [ext_resource type="Script" path="res://src/world/props/back_layer.gd" id="back_layer_r"]
@@ -75,6 +72,7 @@ mesh = SubResource("Ground_mesh")
 surface_material_override/0 = ExtResource("ground_material_r")
 script = ExtResource("ground_script_r")
 path = NodePath("../GroundPath")
+mist_margin = Vector4(0, 0, 2, 0)
 
 [node name="Body" type="StaticBody3D" parent="Ground"]
 
@@ -101,16 +99,16 @@ shape = SubResource("Edge_z_shape")
 [node name="Props" type="Node3D" parent="."]
 transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 8, 0, 0, 0)
 
-[node name="CliffNW" parent="Props" instance=ExtResource("13_r")]
+[node name="CliffNW" type="Node3D" parent="Props"]
 transform = Transform3D(0.23948, 0, 0.10125, 0, 0.26, 0, -0.10125, 0, 0.23948, -1.125, 0.0, -1.25)
 
-[node name="CliffNE" parent="Props" instance=ExtResource("14_r")]
+[node name="CliffNE" type="Node3D" parent="Props"]
 transform = Transform3D(0.10146, 0, 0.26097, 0, 0.28, 0, -0.26097, 0, 0.10146, 1.125, 0.0, -1.25)
 
-[node name="CliffW" parent="Props" instance=ExtResource("15_r")]
+[node name="CliffW" type="Node3D" parent="Props"]
 transform = Transform3D(-0.10404, 0, 0.22732, 0, 0.25, 0, -0.22732, 0, -0.10404, -1.375, 0.0, -0.125)
 
-[node name="CliffE" parent="Props" instance=ExtResource("13_r")]
+[node name="CliffE" type="Node3D" parent="Props"]
 transform = Transform3D(-0.22613, 0, 0.080397, 0, 0.24, 0, -0.080397, 0, -0.22613, 1.375, 0.0, 0.5)
 
 [node name="Body" type="StaticBody3D" parent="Props/CliffNW"]
@@ -137,10 +135,9 @@ shape = SubResource("Rock_Medium_3_box")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1147, 0.8588, 0.3447)
 shape = SubResource("Rock_Medium_1_box")
 
-[node name="PaintedProps" type="Node3D" parent="." node_paths=PackedStringArray("path", "rocks")]
+[node name="PaintedProps" type="Node3D" parent="." node_paths=PackedStringArray("path")]
 script = ExtResource("props_r")
 path = NodePath("../GroundPath")
-rocks = [NodePath("../Props/CliffNW"), NodePath("../Props/CliffNE"), NodePath("../Props/CliffW"), NodePath("../Props/CliffE")]
 
 [node name="Cluster1" type="Marker3D" parent="PaintedProps"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.65, 0, -1.00)
@@ -251,6 +248,315 @@ size = 1.6
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.08, 0, 12.50)
 script = ExtResource("prop_spot_r")
 size = 1.2
+
+[node name="CliffNWEnd" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.535, 0, -6.09)
+script = ExtResource("prop_spot_r")
+kind = 12
+size = 4.6
+
+[node name="CliffNWFlat1" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.620, 0, -7.89)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.91
+variant = 0
+
+[node name="CliffNWFlat2" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.140, 0, -9.69)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 1
+
+[node name="CliffNWFlat3" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.835, 0, -11.49)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 2
+
+[node name="CliffNEEnd" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 13.010, 0, -6.37)
+script = ExtResource("prop_spot_r")
+kind = 12
+size = 4.6
+
+[node name="CliffNEFlat1" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.055, 0, -8.17)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 0
+
+[node name="CliffNEFlat2" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.790, 0, -9.97)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 1
+
+[node name="CliffNEFlat3" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.425, 0, -11.77)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 2
+
+[node name="CliffWEnd" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.940, 0, 2.0)
+script = ExtResource("prop_spot_r")
+kind = 12
+size = 4.6
+
+[node name="CliffWFlat1" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.940, 0, 0.2)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 0
+
+[node name="CliffWFlat2" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.260, 0, -1.6)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 1
+
+[node name="CliffWFlat3" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.015, 0, -3.4)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 2
+
+[node name="CliffEEnd" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 15.825, 0, 6.22)
+script = ExtResource("prop_spot_r")
+kind = 12
+size = 4.6
+
+[node name="CliffEFlat1" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.385, 0, 4.42)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 0
+
+[node name="CliffEFlat2" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.060, 0, 2.62)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 1
+
+[node name="CliffEFlat3" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.635, 0, 0.82)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 2
+
+[node name="CliffEPocket1" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.100, 0, -1.0)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 0
+
+[node name="CliffEPocket2" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.125, 0, -2.8)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 1
+
+[node name="CliffEPocket3" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.121, 0, -4.6)
+script = ExtResource("prop_spot_r")
+kind = 11
+size = 4.6
+variant = 2
+
+[node name="CliffEPocketFoot1" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 0, -0.6)
+script = ExtResource("prop_spot_r")
+size = 0.85
+solid = false
+
+[node name="CliffEPocketFoot2" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 0, -1.9)
+script = ExtResource("prop_spot_r")
+size = 0.7
+solid = false
+
+[node name="CliffEPocketFoot3" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 0, -3.2)
+script = ExtResource("prop_spot_r")
+size = 0.8
+solid = false
+
+[node name="CliffEPocketFoot4" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 0, -4.5)
+script = ExtResource("prop_spot_r")
+size = 0.65
+solid = false
+
+[node name="CliffEPocketFoot5" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 0, -5.8)
+script = ExtResource("prop_spot_r")
+size = 0.75
+solid = false
+
+[node name="CliffNWFoot1" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.9209, 0, -0.3898, 0, 1, 0, 0.3898, 0, -0.9209, -7.40, 0, -6.27)
+script = ExtResource("prop_spot_r")
+size = 0.72
+solid = false
+
+[node name="CliffNWFoot2" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.9209, 0, -0.3898, 0, 1, 0, 0.3898, 0, -0.9209, -6.85, 0, -7.55)
+script = ExtResource("prop_spot_r")
+size = 0.85
+solid = false
+
+[node name="CliffNWFoot3" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.9209, 0, -0.3898, 0, 1, 0, 0.3898, 0, -0.9209, -6.31, 0, -8.84)
+script = ExtResource("prop_spot_r")
+size = 0.60
+solid = false
+
+[node name="CliffNWFoot4" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.9209, 0, -0.3898, 0, 1, 0, 0.3898, 0, -0.9209, -5.76, 0, -10.13)
+script = ExtResource("prop_spot_r")
+size = 0.72
+solid = false
+
+[node name="CliffNWFoot5" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(0.3893, 0, -0.9211, 0, 1, 0, 0.9211, 0, 0.3893, -11.34, 0, -7.01)
+script = ExtResource("prop_spot_r")
+size = 0.85
+solid = false
+
+[node name="CliffNWFoot6" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(0.3893, 0, -0.9211, 0, 1, 0, 0.9211, 0, 0.3893, -9.95, 0, -6.42)
+script = ExtResource("prop_spot_r")
+size = 0.60
+solid = false
+
+[node name="CliffNWFoot7" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(0.3893, 0, -0.9211, 0, 1, 0, 0.9211, 0, 0.3893, -8.56, 0, -5.84)
+script = ExtResource("prop_spot_r")
+size = 0.72
+solid = false
+
+[node name="CliffNEFoot1" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(0.9325, 0, -0.3613, 0, 1, 0, 0.3613, 0, 0.9325, 7.04, 0, -7.22)
+script = ExtResource("prop_spot_r")
+size = 0.72
+solid = false
+
+[node name="CliffNEFoot2" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(0.9325, 0, -0.3613, 0, 1, 0, 0.3613, 0, 0.9325, 6.49, 0, -8.65)
+script = ExtResource("prop_spot_r")
+size = 0.85
+solid = false
+
+[node name="CliffNEFoot3" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(0.9325, 0, -0.3613, 0, 1, 0, 0.3613, 0, 0.9325, 5.93, 0, -10.09)
+script = ExtResource("prop_spot_r")
+size = 0.60
+solid = false
+
+[node name="CliffNEFoot4" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(0.9325, 0, -0.3613, 0, 1, 0, 0.3613, 0, 0.9325, 5.38, 0, -11.52)
+script = ExtResource("prop_spot_r")
+size = 0.72
+solid = false
+
+[node name="CliffNEFoot5" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.3621, 0, -0.9322, 0, 1, 0, 0.9322, 0, -0.3621, 8.10, 0, -6.65)
+script = ExtResource("prop_spot_r")
+size = 0.85
+solid = false
+
+[node name="CliffNEFoot6" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.3621, 0, -0.9322, 0, 1, 0, 0.9322, 0, -0.3621, 9.26, 0, -7.10)
+script = ExtResource("prop_spot_r")
+size = 0.60
+solid = false
+
+[node name="CliffNEFoot7" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.3621, 0, -0.9322, 0, 1, 0, 0.9322, 0, -0.3621, 10.43, 0, -7.55)
+script = ExtResource("prop_spot_r")
+size = 0.72
+solid = false
+
+[node name="CliffNEFoot8" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.3621, 0, -0.9322, 0, 1, 0, 0.9322, 0, -0.3621, 11.59, 0, -8.00)
+script = ExtResource("prop_spot_r")
+size = 0.85
+solid = false
+
+[node name="CliffWFoot1" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.9095, 0, -0.4158, 0, 1, 0, 0.4158, 0, -0.9095, -8.50, 0, -2.65)
+script = ExtResource("prop_spot_r")
+size = 0.72
+solid = false
+
+[node name="CliffWFoot2" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.9095, 0, -0.4158, 0, 1, 0, 0.4158, 0, -0.9095, -9.14, 0, -1.25)
+script = ExtResource("prop_spot_r")
+size = 0.85
+solid = false
+
+[node name="CliffWFoot3" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.9095, 0, -0.4158, 0, 1, 0, 0.4158, 0, -0.9095, -9.78, 0, 0.15)
+script = ExtResource("prop_spot_r")
+size = 0.60
+solid = false
+
+[node name="CliffWFoot4" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.9095, 0, -0.4158, 0, 1, 0, 0.4158, 0, -0.9095, -10.42, 0, 1.55)
+script = ExtResource("prop_spot_r")
+size = 0.72
+solid = false
+
+[node name="CliffEFoot1" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(0.9417, 0, -0.3365, 0, 1, 0, 0.3365, 0, 0.9417, 7.57, 0, 2.46)
+script = ExtResource("prop_spot_r")
+size = 0.72
+solid = false
+
+[node name="CliffEFoot2" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(0.9417, 0, -0.3365, 0, 1, 0, 0.3365, 0, 0.9417, 8.00, 0, 3.68)
+script = ExtResource("prop_spot_r")
+size = 0.85
+solid = false
+
+[node name="CliffEFoot3" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(0.9417, 0, -0.3365, 0, 1, 0, 0.3365, 0, 0.9417, 8.44, 0, 4.89)
+script = ExtResource("prop_spot_r")
+size = 0.60
+solid = false
+
+[node name="CliffEFoot4" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(0.9417, 0, -0.3365, 0, 1, 0, 0.3365, 0, 0.9417, 8.87, 0, 6.11)
+script = ExtResource("prop_spot_r")
+size = 0.72
+solid = false
+
+[node name="CliffEFoot5" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.3355, 0, -0.9420, 0, 1, 0, 0.9420, 0, -0.3355, 9.94, 0, 6.58)
+script = ExtResource("prop_spot_r")
+size = 0.85
+solid = false
+
+[node name="CliffEFoot6" type="Marker3D" parent="PaintedProps"]
+transform = Transform3D(-0.3355, 0, -0.9420, 0, 1, 0, 0.9420, 0, -0.3355, 11.25, 0, 6.11)
+script = ExtResource("prop_spot_r")
+size = 0.60
+solid = false
 
 [node name="Lantern1" type="Marker3D" parent="PaintedProps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00, 0, 2.60)

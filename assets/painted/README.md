@@ -13,7 +13,7 @@ glow halos out. The band's creatures keep the colour key, since their player-col
 where the matte leaves a pale rim. Each piece
 has its edges cleaned and is written here as lossless WebP. The tiles are lossy WebP at quality 90.
 
-The giant plants and their petals (PROMPTS-9's T1–T3 and O5) are painted on magenta, not grey, and need no matte. They
+The giant plants and their petals (PROMPTS-9's T1–T3 and O5) and the cliffs (F1a–F1c, F2b) are painted on magenta, not grey, and need no matte. They
 are keyed against the background around each pixel, so O5's magenta gradient keys too, and the magenta left in their
 edges is taken out of the colour.
 
@@ -34,6 +34,7 @@ is the ninth piece of `props/P4-bits.jpg` even though `bit10` to `bit12` aren't 
 | `lantern1`-`2`, `glowcap1`-`3` | P9, P10 | lights at dusk |
 | `tree`, `stem1`-`3`, `bell` | T1, T2, T3 | the World's giant plants: a trunk's foot, flower stems, a bell flower |
 | `petal1`-`8` | O5 | fallen petals, flat under the flowers |
+| `cliff1`-`3`, `cliffend` | F1a-F1c, F2b | the Hollow's cliffs, as flats standing one behind another |
 | `moss1`-`7`, `leaf1`-`15`, `edge1`-`3`, `edge5`, `twig1`-`6` | O1, O2, O3, O4 | flat over the ground |
 | `floor`, `path`, `rockside`, `rocktop` | G3, G4, R3, R2 | ground and rock tiles |
 | `back3` | B3 | glowing back layer |

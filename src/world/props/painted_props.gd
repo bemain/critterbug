@@ -1,7 +1,7 @@
 @tool
 class_name PaintedProps extends Node3D
 ## An area's painted props: camera-facing cards for grass, tufts, mushrooms, boulders, small stones and giant plants,
-## standing on soft contact shadows; and the kit's rocks repainted with the rock shader.
+## standing on soft contact shadows; wide cliff flats; and the kit's rocks repainted with the rock shader.
 ##
 ## The cards come from the PropSpot children, placed by hand, and from small detail strewn along the path from a
 ## fixed seed: stones and tufts on its edges, and clumps of tufts with now and then a mushroom or a small boulder
@@ -38,7 +38,7 @@ const FOOT := {"bell": 0.32}
 ## so the edge reads as resting in shade instead of floating on bright moss.
 const PLANT_SHADOW := {"tree": Vector2(1.0, 0.45)}
 ## Cards whose painted foot ends in a broad edge dither away over this share of their height from the bottom.
-const FOOT_FADE := {"tree": 0.12}
+const FOOT_FADE := {"tree": 0.12, "cliff1": 0.2, "cliff2": 0.2, "cliff3": 0.2, "cliffend": 0.2}
 
 ## The line the cobbled path follows; the strewn detail follows it. None: only the spots.
 @export var path: Path3D
@@ -138,6 +138,13 @@ func plant(image: String, at: Vector3, height: float, rng: RandomNumberGenerator
 	if PLANT_SHADOW.has(image):
 		var size: Vector2 = PLANT_SHADOW[image] * width
 		_deep_shadows.append(Transform3D(Basis.from_scale(Vector3(size.x, 1, size.y)), at + Vector3(0, 0.014, 0)))
+
+
+## A cliff flat [param height] units tall at [param at], [param mirrored] or not. It has no contact shadow and doesn't
+## block the band: the cliff's own collision does.
+func cliff(image: String, at: Vector3, height: float, mirrored: bool) -> void:
+	var basis := Basis.from_scale(Vector3(height * (-1.0 if mirrored else 1.0), height, height))
+	_upright.get_or_add(image, []).append(Transform3D(basis, at - Vector3(0, height * SINK, 0)))
 
 
 ## A piece [param length] units long lying flat at [param at], turned at random.
