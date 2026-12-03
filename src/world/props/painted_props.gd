@@ -266,9 +266,6 @@ func _multimesh(image: String, transforms: Array, upright: bool) -> MultiMeshIns
 		if image == "mushrooms" or image.begins_with("glowcap"):
 			material.set_shader_parameter("glows", 1.0)
 		material.set_shader_parameter("foot_fade", FOOT_FADE.get(image, 0.0))
-		# A cliff flat's painting runs off its sides; the ragged cut would break those into specks against the sky.
-		if image.begins_with("cliff"):
-			material.set_shader_parameter("side_rag", 0.0)
 		mesh = quad
 	else:
 		var plane := PlaneMesh.new()
