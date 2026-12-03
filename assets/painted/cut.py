@@ -252,8 +252,9 @@ def despill(rgb, a):
     return fixed, a * np.clip(1 - (excess - 0.12) / 0.2, 0, 1)
 
 
-def magenta(name, prefix, size, fade=0.0, numbered=True, lo=0.1, hi=0.3, min_area=20000, join=20):
-    """Pieces painted on magenta (PROMPTS-9): a key against the local background, unmix, then despill."""
+def magenta(name, prefix, size, fade=0.0, numbered=True, lo=0.1, hi=0.3, min_area=20000, join=20, solo=False):
+    """Pieces painted on magenta (PROMPTS-9): a key against the local background, unmix, then despill. solo: keep only
+    each piece's largest solid part, dropping the loose pebbles and leaves painted around it."""
     img = load(name)
     bg = local_bg(img)
     d = np.linalg.norm(img - bg, axis=2)
@@ -270,6 +271,10 @@ def magenta(name, prefix, size, fade=0.0, numbered=True, lo=0.1, hi=0.3, min_are
     for k, (sl, part) in enumerate(found):
         sub = np.zeros_like(a)
         sub[sl] = a[sl] * part
+        if solo:
+            lab_p, _ = ndimage.label(sub > 0.3)
+            body = lab_p == np.argmax(np.bincount(lab_p.ravel())[1:]) + 1
+            sub *= ndimage.binary_dilation(body, iterations=4)
         save(rgb, sub, f"{prefix}{k + 1}" if numbered else prefix, fade=fade, size=size)
 
 
@@ -306,8 +311,8 @@ magenta("ground/O5-petals.jpg", "petal", 512)
 # The Hollow's cliffs as painted flats, painted on magenta. They stand wide in front of the camera, so they keep more
 # pixels. F2a, a second cliff end, looked like masonry and isn't used.
 for k, sheet in enumerate(["F1a-cliff", "F1b-cliff", "F1c-cliff"]):
-    magenta(f"cliffs/{sheet}.jpg", f"cliff{k + 1}", 2048, numbered=False)
-magenta("cliffs/F2b-cliff-end.jpg", "cliffend", 2048, numbered=False)
+    magenta(f"cliffs/{sheet}.jpg", f"cliff{k + 1}", 2048, numbered=False, solo=True)
+magenta("cliffs/F2b-cliff-end.jpg", "cliffend", 2048, numbered=False, solo=True)
 
 # Ground and rock tiles, the glowing back layer, and the blurred framing grass in front of the camera.
 tile("ground/G3-moss-floor.jpg", "floor")
