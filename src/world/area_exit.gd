@@ -22,7 +22,7 @@ const DUSK_DIM := 0.45
 ## Fades from full in the middle to nothing at the patch's border, raggedly, so no edge shows.
 const _GLOW_SHADER := """
 shader_type spatial;
-render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
 uniform vec4 color : source_color;
 // How far in from the border the glow fades, as a share of the half-size.
 uniform float feather = 0.7;
