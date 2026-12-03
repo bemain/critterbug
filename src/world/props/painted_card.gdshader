@@ -17,6 +17,8 @@ uniform float fade_max = 4.0;
 // The share of the card's height, from its bottom, over which it dithers away, so a painted foot that ends in a broad
 // edge melts into the ground instead of being cut along it. 0: no fade.
 uniform float foot_fade = 0.0;
+// 1 for the glowing mushrooms, which glow at dusk.
+uniform float glows = 0.0;
 
 void vertex() {
 	// Face the camera about the vertical axis, keeping the instance's scale (a negative x scale mirrors the card).
@@ -55,7 +57,8 @@ void fragment() {
 		discard;
 	}
 	vec4 c = texture(tex, UV);
-	ALBEDO = painted_light(c.rgb * tint, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0 - UV.y);
+	ALBEDO = painted_light(c.rgb * tint, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0 - UV.y)
+			+ c.rgb * tint * GLOW_COLOUR * painted_glow * glows;
 	float edge = min(UV.x, 1.0 - UV.x) / max(side_rag, 1e-4);
 	float wobble = pc_noise(UV.y * 11.0 + step(0.5, UV.x) * 31.0) * 0.7 + pc_noise(UV.y * 37.0) * 0.3;
 	ALPHA = c.a * step(wobble, edge);

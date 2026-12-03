@@ -3,7 +3,9 @@ render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
 // The glowing back layer. back_layer.gd keeps it ahead of the camera, but it's drawn at the far plane, like a sky, so
 // it shows only where the world has nothing (past the ground's edge) and never hides what stands in front of it. Its
 // foot fades into the mist colour the painted ground fades to at its edge, so the world's end meets it without a
-// line.
+// line. At dusk (painted_light.gdshaderinc) it darkens and its foot takes the dusk mist.
+
+#include "res://src/world/look/painted_light.gdshaderinc"
 
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 uniform vec3 tint : source_color = vec3(0.9, 0.95, 0.95);
@@ -19,7 +21,10 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = mix(mist, texture(tex, UV).rgb * tint, smoothstep(foot, foot + fade, 1.0 - UV.y));
+	vec3 m = mix(mist, DUSK_MIST, painted_dusk);
+	// The prototype's dusk tint, sRGB 0.3/0.36/0.42, in linear.
+	vec3 t = mix(tint, vec3(0.071, 0.106, 0.149), painted_dusk);
+	ALBEDO = mix(m, texture(tex, UV).rgb * t, smoothstep(foot, foot + fade, 1.0 - UV.y));
 	// Drawn with the transparent pieces, after the sky, so the sky doesn't cover it.
 	ALPHA = 1.0;
 }

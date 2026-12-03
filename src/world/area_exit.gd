@@ -16,6 +16,9 @@ class_name AreaExit extends Area3D
 ## The glow's opacity with nobody in the exit, and with everyone in it.
 const GLOW_EMPTY := 0.2
 const GLOW_FULL := 0.7
+## The glow's colour by day, and how much it dims at dusk, to about a lantern pool's brightness.
+const GLOW_COLOUR := Color(1.0, 0.85, 0.4)
+const DUSK_DIM := 0.45
 ## How much of the glow shows through whatever hides it.
 const THROUGH_COVER := 0.5
 
@@ -30,6 +33,12 @@ void fragment() {
 }
 """
 
+## Whether it is dusk ([member PaintedLight.dusk]); the glow dims.
+var dusk := false:
+	set(value):
+		dusk = value
+		if _glow:
+			_set_glow(_glow.albedo_color.a)
 var _glow: StandardMaterial3D
 var _through: ShaderMaterial
 
@@ -48,7 +57,6 @@ func _ready() -> void:
 	_glow = StandardMaterial3D.new()
 	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_glow.albedo_color = Color(1.0, 0.85, 0.4, GLOW_EMPTY)
 	var shader := Shader.new()
 	shader.code = _THROUGH_SHADER
 	_through = ShaderMaterial.new()
@@ -69,5 +77,5 @@ func holds(characters: Array[BandCharacter]) -> bool:
 
 
 func _set_glow(alpha: float) -> void:
-	_glow.albedo_color.a = alpha
+	_glow.albedo_color = Color(GLOW_COLOUR * (DUSK_DIM if dusk else 1.0), alpha)
 	_through.set_shader_parameter("color", Color(_glow.albedo_color, alpha * THROUGH_COVER))

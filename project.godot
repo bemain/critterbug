@@ -152,6 +152,14 @@ painted_dapple={
 "type": "float",
 "value": 0.0
 }
+painted_dusk={
+"type": "float",
+"value": 0.0
+}
+painted_glow={
+"type": "float",
+"value": 0.0
+}
 painted_scatter={
 "type": "float",
 "value": 0.0
@@ -181,6 +189,46 @@ painted_pool_4={
 "value": Vector4(0, 0, 0, 0)
 }
 painted_pool_5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+painted_pool_6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+painted_pool_7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+painted_pool_8={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+painted_pool_9={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+painted_pool_10={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+painted_pool_11={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+painted_pool_12={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+painted_pool_13={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+painted_pool_14={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+painted_pool_15={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }

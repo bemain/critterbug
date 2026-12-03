@@ -256,6 +256,8 @@ func _multimesh(image: String, transforms: Array, upright: bool) -> MultiMeshIns
 		material.shader = CARD_SHADER
 		if image == "mushrooms":
 			material.set_shader_parameter("tint", MUSHROOM_TINT)
+		if image == "mushrooms" or image.begins_with("glowcap"):
+			material.set_shader_parameter("glows", 1.0)
 		material.set_shader_parameter("foot_fade", FOOT_FADE.get(image, 0.0))
 		mesh = quad
 	else:

@@ -85,7 +85,7 @@ void fragment() {
 	if (out_by > fade_out + 0.6) {
 		discard;
 	}
-	ALBEDO = mix(painted_light(col, wp, 1.0), mist, smoothstep(-1.0, fade_out, out_by));
+	ALBEDO = mix(painted_light(col, wp, 1.0), mix(mist, DUSK_MIST, painted_dusk), smoothstep(-1.0, fade_out, out_by));
 }
 
 void light() {
