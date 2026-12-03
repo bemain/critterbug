@@ -9,7 +9,7 @@ enum Kind { CLUSTER, BOULDER, GRASS, TUFT, MUSHROOM, PEBBLE, LANTERN, GLOWCAP, T
 const PLANTS := [Kind.TREE, Kind.STEM, Kind.BELL]
 const PETALS_PER_FLOWER := 3
 ## Cliff flats: wide cards standing one behind another, like a stage's side wings. A cliff end tapers towards its
-## painting's right; turn its spot half round to mirror it.
+## painting's right; turn its spot more than a quarter round to mirror it.
 const CLIFFS := [Kind.CLIFF, Kind.CLIFF_END]
 
 ## Image choices per kind of single card.
@@ -39,7 +39,8 @@ const IMAGES := {
 		_changed()
 ## Whether a cluster's or a boulder's boulder blocks the band.
 @export var solid := true
-## Which of a single card's images it shows, counted from 0; -1 picks one from the spot's name.
+## Which of a single card's images it shows, from 0 to one less than its kind's image count; -1 picks one from the
+## spot's name. Not for clusters.
 @export var variant := -1:
 	set(value):
 		variant = value
