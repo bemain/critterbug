@@ -12,6 +12,8 @@ const CARD_SHADER := preload("res://src/world/props/painted_card.gdshader")
 const FLAT_SHADER := preload("res://src/world/ground/painted_flat.gdshader")
 const ROCK := preload("res://src/world/props/painted_rock.tres")
 const STONE := preload("res://src/world/props/painted_stone.tres")
+## How many painted tops the stone material's atlas holds.
+const STONE_TOPS := 3
 const PIECES := "res://assets/painted/%s.webp"
 ## Cards sink into the ground by this share of their height, so their painted foot doesn't float.
 const SINK := 0.03
@@ -70,6 +72,7 @@ func _ready() -> void:
 	if not Engine.is_editor_hint():
 		_paint(rocks, ROCK)
 		_paint(stones, STONE)
+		_pick_stone_tops()
 	if Engine.is_editor_hint():
 		child_order_changed.connect(queue_rebuild)
 	rebuild()
@@ -234,6 +237,13 @@ static func _paint(nodes: Array[Node3D], material: Material) -> void:
 	for node in nodes:
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			mesh.material_override = material
+
+
+## Neighbouring stones take different painted tops from the stone material's atlas.
+func _pick_stone_tops() -> void:
+	for i in stones.size():
+		for mesh: MeshInstance3D in stones[i].find_children("*", "MeshInstance3D", true, false):
+			mesh.set_instance_shader_parameter("top_index", i % STONE_TOPS)
 
 
 func _texture(image: String) -> Texture2D:
