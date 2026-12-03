@@ -30,6 +30,9 @@ const CLUSTERS_ELSEWHERE := 0.06
 @export var path: Path3D
 ## The rectangle the band can walk in, in world x and z. The ground fades into mist just past it.
 @export var walkable := Rect2(-12, -12, 24, 24)
+## How much further the ground stays clear of mist past each walkable edge (left, top, right, bottom): for an edge
+## whose painted wall has gaps the ground shows through.
+@export var mist_margin := Vector4.ZERO
 @export var layout_seed := 1
 
 var _rng := RandomNumberGenerator.new()
@@ -40,7 +43,8 @@ var _textures := {}
 
 func _ready() -> void:
 	var m := get_active_material(0) as ShaderMaterial
-	m.set_shader_parameter("walkable", Vector4(walkable.position.x, walkable.position.y, walkable.end.x, walkable.end.y))
+	var clear := walkable.grow_individual(mist_margin.x, mist_margin.y, mist_margin.z, mist_margin.w)
+	m.set_shader_parameter("walkable", Vector4(clear.position.x, clear.position.y, clear.end.x, clear.end.y))
 	var map_rect := walkable.grow(MAP_MARGIN)
 	m.set_shader_parameter("path_map", _path_distance_map(_path_points(), map_rect))
 	m.set_shader_parameter("path_map_rect", Vector4(map_rect.position.x, map_rect.position.y, map_rect.size.x, map_rect.size.y))

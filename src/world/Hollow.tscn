@@ -72,6 +72,7 @@ mesh = SubResource("Ground_mesh")
 surface_material_override/0 = ExtResource("ground_material_r")
 script = ExtResource("ground_script_r")
 path = NodePath("../GroundPath")
+mist_margin = Vector4(0, 0, 2, 0)
 
 [node name="Body" type="StaticBody3D" parent="Ground"]
 
