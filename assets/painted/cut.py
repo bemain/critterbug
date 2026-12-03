@@ -303,6 +303,12 @@ magenta("props/T2-flower-stems.jpg", "stem", 1400, fade=0.05)
 magenta("props/T3-bell-flower.jpg", "bell", 1200, fade=0.05, numbered=False)
 magenta("ground/O5-petals.jpg", "petal", 512)
 
+# The Hollow's cliffs as painted flats, painted on magenta. They stand wide in front of the camera, so they keep more
+# pixels. F2a, a second cliff end, looked like masonry and isn't used.
+for k, sheet in enumerate(["F1a-cliff", "F1b-cliff", "F1c-cliff"]):
+    magenta(f"cliffs/{sheet}.jpg", f"cliff{k + 1}", 2048, numbered=False)
+magenta("cliffs/F2b-cliff-end.jpg", "cliffend", 2048, numbered=False)
+
 # Ground and rock tiles, the glowing back layer, and the blurred framing grass in front of the camera.
 tile("ground/G3-moss-floor.jpg", "floor")
 tile("ground/G4-cobble-path.jpg", "path")
