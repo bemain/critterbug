@@ -127,6 +127,12 @@ func _publish_members() -> void:
 		RenderingServer.global_shader_parameter_set("band_member_%d" % i, at)
 
 
+## Empties the slots, so painted cards in a later scene without the band cut no holes.
+func _exit_tree() -> void:
+	for i in MEMBER_SLOTS:
+		RenderingServer.global_shader_parameter_set("band_member_%d" % i, Vector4.ZERO)
+
+
 ## [param character]'s wanted velocity, without the part that would take it further than twice
 ## [constant MAX_SPREAD] from any other character, across or in depth.
 func _hold_in_frame(character: BandCharacter, delta: float) -> Vector3:
