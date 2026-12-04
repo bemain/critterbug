@@ -239,11 +239,71 @@ static func _paint(nodes: Array[Node3D], material: Material) -> void:
 			mesh.material_override = material
 
 
-## Neighbouring stones take different painted tops from the stone material's atlas.
+## Each kit stone mesh holds several separate stones. Every one takes its own painted top from the stone material's
+## atlas, neighbours a different one.
 func _pick_stone_tops() -> void:
 	for i in stones.size():
 		for mesh: MeshInstance3D in stones[i].find_children("*", "MeshInstance3D", true, false):
-			mesh.set_instance_shader_parameter("top_index", i % STONE_TOPS)
+			mesh.mesh = _with_pieces(mesh.mesh, i)
+
+
+## A copy of [param source] where every vertex carries its own stone piece's middle and half size across (x, z, in
+## the mesh's space) in CUSTOM0, and which painted top that piece takes in UV2's x. A piece is a set of triangles
+## joined through shared vertex positions.
+static func _with_pieces(source: Mesh, first_top: int) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	for s in source.get_surface_count():
+		var arrays := source.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var parent := range(verts.size())
+		var welded := {}
+		for v in verts.size():
+			var key := Vector3i((verts[v] * 1e4).round())
+			if key in welded:
+				_join(parent, v, welded[key])
+			else:
+				welded[key] = v
+		for t in range(0, indices.size(), 3):
+			_join(parent, indices[t], indices[t + 1])
+			_join(parent, indices[t], indices[t + 2])
+		var bounds := {}
+		for v in verts.size():
+			var root := _root(parent, v)
+			var p := Vector2(verts[v].x, verts[v].z)
+			bounds[root] = (bounds[root] as Rect2).expand(p) if root in bounds else Rect2(p, Vector2.ZERO)
+		var tops := {}
+		for root: int in bounds:
+			tops[root] = (first_top + tops.size()) % STONE_TOPS
+		var custom := PackedFloat32Array()
+		var uv2 := PackedVector2Array()
+		custom.resize(verts.size() * 4)
+		uv2.resize(verts.size())
+		for v in verts.size():
+			var root := _root(parent, v)
+			var box: Rect2 = bounds[root]
+			var c := box.get_center()
+			custom[v * 4] = c.x
+			custom[v * 4 + 1] = c.y
+			custom[v * 4 + 2] = maxf(box.size.x * 0.5, 1e-4)
+			custom[v * 4 + 3] = maxf(box.size.y * 0.5, 1e-4)
+			uv2[v] = Vector2(tops[root], 0)
+		arrays[Mesh.ARRAY_CUSTOM0] = custom
+		arrays[Mesh.ARRAY_TEX_UV2] = uv2
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+				Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return mesh
+
+
+static func _root(parent: Array, v: int) -> int:
+	while parent[v] != v:
+		parent[v] = parent[parent[v]]
+		v = parent[v]
+	return v
+
+
+static func _join(parent: Array, a: int, b: int) -> void:
+	parent[_root(parent, a)] = _root(parent, b)
 
 
 func _texture(image: String) -> Texture2D:

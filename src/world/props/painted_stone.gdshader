@@ -1,8 +1,9 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled, cull_disabled;
-// The kit's path stones painted with stone tops seen from above: worn middles, mossy edges. Each stone takes one of
-// the three tops in the atlas (painted_props.gd picks which), laid over it in its own space, so the painted edge
-// follows the stone's edge however the stone is turned. Lit like the painted rocks.
+// The kit's path stones painted with stone tops seen from above: worn middles, mossy edges. Each kit mesh holds
+// several stones; painted_props.gd gives every vertex its stone's middle and half size (CUSTOM0) and which of the
+// atlas's three tops it takes (UV2.x), so each stone gets its own top, fitted to its own outline. Lit like the
+// painted rocks.
 
 #include "res://src/world/look/painted_light.gdshaderinc"
 
@@ -28,21 +29,20 @@ uniform float fit = 1.0;
 // How dark the faces turned away from the sun get.
 uniform float turned_away = 0.7;
 
-// The kit's path stones' half size across (x, z), in their own space.
-const vec2 STONE_HALF_SIZE = vec2(0.56, 0.7);
 const float TOPS = 3.0;
-instance uniform float top_index = 0.0;
 
 varying vec3 wp;
 varying vec3 wn;
 varying vec2 lp;
 varying flat vec2 grain_offset;
+varying flat float top_index;
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	lp = VERTEX.xz / STONE_HALF_SIZE;
-	grain_offset = fract(MODEL_MATRIX[3].xz * vec2(0.173, 0.291));
+	lp = (VERTEX.xz - CUSTOM0.xy) / CUSTOM0.zw;
+	grain_offset = fract((MODEL_MATRIX[3].xz + CUSTOM0.xy * 7.0) * vec2(0.173, 0.291));
+	top_index = UV2.x;
 }
 
 vec3 triplanar(sampler2D t, vec3 p, vec3 w) {
