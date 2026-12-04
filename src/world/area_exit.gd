@@ -40,7 +40,7 @@ float vnoise(vec2 p) {
 
 void fragment() {
 	vec2 q = abs(UV * 2.0 - 1.0);
-	float d = length(max(q - (1.0 - feather), 0.0)) / feather + (vnoise(UV * 9.0) - 0.5) * 0.25;
+	float d = length(max(q - (1.0 - feather), 0.0)) / feather + vnoise(UV * 9.0) * 0.25;
 	ALBEDO = color.rgb;
 	ALPHA = color.a * (1.0 - smoothstep(0.0, 1.0, d));
 }
