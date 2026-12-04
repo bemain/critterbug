@@ -13,8 +13,10 @@ const FLAT_SHADER := preload("res://src/world/ground/painted_flat.gdshader")
 const ROCK := preload("res://src/world/props/painted_rock.tres")
 const STONE := preload("res://src/world/props/painted_stone.tres")
 const PIECES := "res://assets/painted/%s.webp"
-## Cards sink into the ground by this share of their height, so their painted foot doesn't float.
-const SINK := 0.03
+## A card's painted foot is the lowest row of its painting at least this share as wide as its widest row: lower rows
+## are root tips and stray blades. The card sinks until its foot is [constant BURY] of its height into the ground.
+const FOOT_ROW_WIDTH := 0.1
+const BURY := 0.01
 ## A solid card's collision width, as a share of its painting's width.
 const SOLID_WIDTH := 0.7
 ## Path-edge detail per unit of path, and how far from the path's middle it lies.
@@ -59,6 +61,8 @@ var _deep_shadows: Array[Transform3D] = []
 var _blocks: Array[Vector3] = []
 var _block_heights: Array[float] = []
 var _textures := {}
+## Image name -> the height of its painted foot above the card's bottom, as a share of the card's height.
+var _feet := {}
 ## The stones' and giant plants' footprints (x, z), kept clear of strewn detail.
 var _clear_rects: Array[Rect2] = []
 var _rebuild_queued := false
@@ -120,7 +124,7 @@ func rebuild() -> void:
 func stand(image: String, at: Vector3, height: float, rng: RandomNumberGenerator, solid := false) -> void:
 	var flip := -1.0 if rng.randf() < 0.5 else 1.0
 	var basis := Basis.from_scale(Vector3(height * flip, height, height))
-	_upright.get_or_add(image, []).append(Transform3D(basis, at - Vector3(0, height * SINK, 0)))
+	_upright.get_or_add(image, []).append(Transform3D(basis, at - Vector3(0, height * _sink(image), 0)))
 	var width := height * _aspect(image)
 	if solid:
 		_blocks.append(Vector3(at.x, width * SOLID_WIDTH * 0.5, at.z))
@@ -144,7 +148,7 @@ func plant(image: String, at: Vector3, height: float, rng: RandomNumberGenerator
 ## block the band: the cliff's own collision does.
 func cliff(image: String, at: Vector3, height: float, mirrored: bool) -> void:
 	var basis := Basis.from_scale(Vector3(height * (-1.0 if mirrored else 1.0), height, height))
-	_upright.get_or_add(image, []).append(Transform3D(basis, at - Vector3(0, height * SINK, 0)))
+	_upright.get_or_add(image, []).append(Transform3D(basis, at - Vector3(0, height * _sink(image), 0)))
 
 
 ## A piece [param length] units long lying flat at [param at], turned at random.
@@ -245,6 +249,30 @@ func _texture(image: String) -> Texture2D:
 func _aspect(image: String) -> float:
 	var tex := _texture(image)
 	return float(tex.get_width()) / tex.get_height()
+
+
+## How far a card sinks, as a share of its height.
+func _sink(image: String) -> float:
+	if image not in _feet:
+		_feet[image] = _foot_height(_texture(image).get_image())
+	return _feet[image] + BURY
+
+
+## The height of [param painting]'s foot above its bottom, as a share of its height. Shrinks [param painting].
+static func _foot_height(painting: Image) -> float:
+	painting.resize(maxi(8, roundi(128.0 * painting.get_width() / painting.get_height())), 128, Image.INTERPOLATE_BILINEAR)
+	var widths: Array[int] = []
+	for y in painting.get_height():
+		var solid := 0
+		for x in painting.get_width():
+			if painting.get_pixel(x, y).a >= 0.5:
+				solid += 1
+		widths.append(solid)
+	var least: float = widths.max() * FOOT_ROW_WIDTH
+	for y in range(painting.get_height() - 1, -1, -1):
+		if widths[y] >= least:
+			return float(painting.get_height() - 1 - y) / painting.get_height()
+	return 0.0
 
 
 func _multimesh(image: String, transforms: Array, upright: bool) -> MultiMeshInstance3D:
