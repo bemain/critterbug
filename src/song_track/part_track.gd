@@ -150,4 +150,3 @@ func update(song_position: float) -> void:
 	# Update notes
 	for note: NoteNode in $Notes.get_children():
 		note.update(song_position)
-
