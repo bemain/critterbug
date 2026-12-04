@@ -34,11 +34,13 @@ const PLANT_RADIUS := {"tree": 0.19, "stem1": 0.2, "stem2": 0.2, "stem3": 0.2, "
 ## Where a card's foot stands, as a share of its width from the left, for paintings whose foot isn't in the middle.
 ## The card turns and mirrors about its foot.
 const FOOT := {"bell": 0.32}
-## A deep shadow under plants whose painted foot ends in a broad edge, as a share of their width across and deep,
+## A deep shadow under cards whose painted foot ends in a broad edge, as a share of their width across and deep,
 ## so the edge reads as resting in shade instead of floating on bright moss.
-const PLANT_SHADOW := {"tree": Vector2(1.0, 0.45)}
+const DEEP_SHADOW := {"tree": Vector2(1.0, 0.45), "stem1": Vector2(0.7, 0.35), "stem2": Vector2(0.7, 0.35),
+		"stem3": Vector2(0.7, 0.35), "bell": Vector2(0.45, 0.25)}
 ## Cards whose painted foot ends in a broad edge dither away over this share of their height from the bottom.
-const FOOT_FADE := {"tree": 0.12, "cliff1": 0.2, "cliff2": 0.2, "cliff3": 0.2, "cliffend": 0.2}
+const FOOT_FADE := {"tree": 0.12, "cliff1": 0.2, "cliff2": 0.2, "cliff3": 0.2, "cliffend": 0.2, "stem1": 0.06,
+		"stem2": 0.06, "stem3": 0.06, "bell": 0.08}
 
 ## The line the cobbled path follows; the strewn detail follows it. None: only the spots.
 @export var path: Path3D
@@ -126,6 +128,9 @@ func stand(image: String, at: Vector3, height: float, rng: RandomNumberGenerator
 		_blocks.append(Vector3(at.x, width * SOLID_WIDTH * 0.5, at.z))
 		_block_heights.append(height)
 	_shadows.append(Transform3D(Basis.from_scale(Vector3(width * 0.9, 1, width * 0.5)), at + Vector3(0, 0.015, 0)))
+	if DEEP_SHADOW.has(image):
+		var size: Vector2 = DEEP_SHADOW[image] * width
+		_deep_shadows.append(Transform3D(Basis.from_scale(Vector3(size.x, 1, size.y)), at + Vector3(0, 0.014, 0)))
 
 
 ## A giant plant [param height] units tall at [param at]: a card that blocks the band only at its trunk or stems.
@@ -135,9 +140,6 @@ func plant(image: String, at: Vector3, height: float, rng: RandomNumberGenerator
 	_blocks.append(Vector3(at.x, width * PLANT_RADIUS[image], at.z))
 	_block_heights.append(height)
 	_clear_rects.append(Rect2(at.x - width * 0.3, at.z - width * 0.3, width * 0.6, width * 0.6))
-	if PLANT_SHADOW.has(image):
-		var size: Vector2 = PLANT_SHADOW[image] * width
-		_deep_shadows.append(Transform3D(Basis.from_scale(Vector3(size.x, 1, size.y)), at + Vector3(0, 0.014, 0)))
 
 
 ## A cliff flat [param height] units tall at [param at], [param mirrored] or not. It has no contact shadow and doesn't
