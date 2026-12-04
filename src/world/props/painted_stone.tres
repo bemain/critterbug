@@ -2,8 +2,11 @@
 
 [ext_resource type="Shader" path="res://src/world/props/painted_stone.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" path="res://assets/painted/stonetops.webp" id="2_tops"]
+[ext_resource type="Texture2D" path="res://assets/painted/rockside.webp" id="3_rock"]
+[ext_resource type="Texture2D" path="res://assets/painted/rocktop.webp" id="4_moss"]
 
 [resource]
 shader = ExtResource("1_shader")
 shader_parameter/tops = ExtResource("2_tops")
-shader_parameter/tint = Color(0.75, 0.75, 0.75, 1)
+shader_parameter/rock = ExtResource("3_rock")
+shader_parameter/moss = ExtResource("4_moss")
