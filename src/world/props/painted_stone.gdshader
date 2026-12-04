@@ -7,9 +7,16 @@ render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 #include "res://src/world/look/painted_light.gdshaderinc"
 
 uniform sampler2D tops : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-// The rock texture the painted rocks use, breaking up the painted tops so the same top doesn't repeat stone to stone.
+// The rock texture the painted rocks use: it breaks up each painted top, in that stone's own space so the pattern
+// doesn't run on across its neighbours, and it paints the stone's sides, as on the boulders.
 uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float tile = 2.5;
+// How much of the stone's own width one tile of the rock's grain spans.
+uniform float grain_tile = 0.6;
+uniform vec3 side_tint : source_color = vec3(1.0, 1.0, 1.0);
+// Where the painted moss rim ends, out from the middle (the painted outline is at 1): past it, the stone is its rock
+// side, because the cut-out's edge is spread colour, not painting.
+uniform float rim_end = 0.93;
 // How strongly the rock's light and dark break up the tops, and the rock's mean brightness that leaves them as is.
 uniform float breakup = 0.3;
 uniform float rock_mean = 0.27;
@@ -29,18 +36,29 @@ instance uniform float top_index = 0.0;
 varying vec3 wp;
 varying vec3 wn;
 varying vec2 lp;
+varying flat vec2 grain_offset;
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	lp = VERTEX.xz / STONE_HALF_SIZE;
+	grain_offset = fract(MODEL_MATRIX[3].xz * vec2(0.173, 0.291));
+}
+
+vec3 triplanar(sampler2D t, vec3 p, vec3 w) {
+	return texture(t, p.zy).rgb * w.x + texture(t, p.xz).rgb * w.y + texture(t, p.xy).rgb * w.z;
 }
 
 void fragment() {
 	vec2 uv = clamp(lp * fit * 0.5 + 0.5, 0.004, 0.996);
 	vec3 top = texture(tops, vec2((uv.x + top_index) / TOPS, uv.y)).rgb;
-	float grain = dot(texture(rock, wp.xz / tile).rgb, vec3(1.0 / 3.0)) / rock_mean;
+	float grain = dot(texture(rock, lp * grain_tile + grain_offset).rgb, vec3(1.0 / 3.0)) / rock_mean;
 	top *= mix(1.0, grain, breakup) * tint;
+	vec3 w = pow(abs(wn), vec3(4.0));
+	vec3 side = triplanar(rock, wp / tile, w / (w.x + w.y + w.z)) * side_tint;
+	// Past the painted outline, and on faces turned away from up, the stone is its bare rock side.
+	float on_side = max(1.0 - smoothstep(0.55, 0.8, wn.y), smoothstep(rim_end, rim_end + 0.06, length(lp * fit)));
+	top = mix(top, side, on_side);
 	ALBEDO = painted_light(top, wp, clamp(wn.y * 0.5 + 0.5, 0.0, 1.0));
 }
 
