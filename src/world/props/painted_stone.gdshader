@@ -36,6 +36,7 @@ uniform float moss_amount = 0.85;
 // How dark the faces turned away from the sun get.
 uniform float turned_away = 0.7;
 
+// The atlas's tops; STONE_TOPS in painted_props.gd must match.
 const float TOPS = 3.0;
 
 varying vec3 wp;

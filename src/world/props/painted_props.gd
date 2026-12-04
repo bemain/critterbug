@@ -242,7 +242,7 @@ static func _paint(nodes: Array[Node3D], material: Material) -> void:
 
 
 ## Each kit stone mesh holds several separate stones. Every one takes its own painted top from the stone material's
-## atlas, neighbours a different one.
+## atlas, in turn, so most neighbours differ.
 func _pick_stone_tops() -> void:
 	for i in stones.size():
 		for mesh: MeshInstance3D in stones[i].find_children("*", "MeshInstance3D", true, false):
@@ -251,7 +251,8 @@ func _pick_stone_tops() -> void:
 
 ## A copy of [param source] where every vertex carries its own stone piece's middle and half size across (x, z, in
 ## the mesh's space) in CUSTOM0, and which painted top that piece takes in UV2's x. A piece is a set of triangles
-## joined through shared vertex positions; its size is its flat top's, not its bevels' or base's.
+## joined through shared vertex positions; its size is its flat top's, not its bevels' or base's, or its whole size
+## if it has no flat top.
 static func _with_pieces(source: Mesh, first_top: int) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for s in source.get_surface_count():
@@ -270,34 +271,40 @@ static func _with_pieces(source: Mesh, first_top: int) -> ArrayMesh:
 			_join(parent, indices[t], indices[t + 1])
 			_join(parent, indices[t], indices[t + 2])
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		var bounds := {}
+		var flat := {}
+		var whole := {}
 		for v in verts.size():
-			if normals[v].y < UP_FACING:
-				continue
 			var root := _root(parent, v)
 			var p := Vector2(verts[v].x, verts[v].z)
-			bounds[root] = (bounds[root] as Rect2).expand(p) if root in bounds else Rect2(p, Vector2.ZERO)
+			_grow(whole, root, p)
+			if normals[v].y >= UP_FACING:
+				_grow(flat, root, p)
 		var tops := {}
-		for root: int in bounds:
-			tops[root] = (first_top + tops.size()) % STONE_TOPS
+		for root: int in flat.keys() + whole.keys():
+			if root not in tops:
+				tops[root] = (first_top + tops.size()) % STONE_TOPS
 		var custom := PackedFloat32Array()
 		var uv2 := PackedVector2Array()
 		custom.resize(verts.size() * 4)
 		uv2.resize(verts.size())
 		for v in verts.size():
 			var root := _root(parent, v)
-			var box: Rect2 = bounds.get(root, Rect2())
+			var box: Rect2 = flat.get(root, whole[root])
 			var c := box.get_center()
 			custom[v * 4] = c.x
 			custom[v * 4 + 1] = c.y
 			custom[v * 4 + 2] = maxf(box.size.x * 0.5, 1e-4)
 			custom[v * 4 + 3] = maxf(box.size.y * 0.5, 1e-4)
-			uv2[v] = Vector2(tops.get(root, 0), 0)
+			uv2[v] = Vector2(tops[root], 0)
 		arrays[Mesh.ARRAY_CUSTOM0] = custom
 		arrays[Mesh.ARRAY_TEX_UV2] = uv2
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
 				Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	return mesh
+
+
+static func _grow(boxes: Dictionary, key: int, p: Vector2) -> void:
+	boxes[key] = (boxes[key] as Rect2).expand(p) if key in boxes else Rect2(p, Vector2.ZERO)
 
 
 static func _root(parent: Array, v: int) -> int:
