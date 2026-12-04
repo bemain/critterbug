@@ -30,6 +30,9 @@ const CAMERA_FOLLOW := 5.0
 ## How far apart the characters stand when they appear, in units.
 const SPAWN_SPACING := 0.8
 
+## How many band members the painted cards keep clear of; the join screen takes at most this many players.
+const MEMBER_SLOTS := 4
+
 var characters: Array[BandCharacter] = []
 var camera: Camera3D
 
@@ -97,6 +100,7 @@ func _height() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	_publish_members()
 	if characters.is_empty():
 		return
 	for character in characters:
@@ -110,6 +114,17 @@ func _physics_process(delta: float) -> void:
 			character.global_position = before
 	_fit_view()
 	_frame(clampf(CAMERA_FOLLOW * delta, 0.0, 1.0))
+
+
+## Tells the painted cards where the band members stand (band_member_0..3: the feet, and w the height, 0 for an empty
+## slot), so a card between the camera and a member dissolves (painted_card.gdshader).
+func _publish_members() -> void:
+	for i in MEMBER_SLOTS:
+		var at := Vector4.ZERO
+		if i < characters.size():
+			var feet := characters[i].global_position
+			at = Vector4(feet.x, feet.y, feet.z, BandCharacter.HEIGHT)
+		RenderingServer.global_shader_parameter_set("band_member_%d" % i, at)
 
 
 ## [param character]'s wanted velocity, without the part that would take it further than twice

@@ -232,3 +232,19 @@ painted_pool_15={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+band_member_0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+band_member_1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+band_member_2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+band_member_3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
