@@ -15,17 +15,24 @@ uniform float tile = 2.5;
 // How much of the stone's own width one tile of the rock's grain spans.
 uniform float grain_tile = 0.6;
 uniform vec3 side_tint : source_color = vec3(1.0, 1.0, 1.0);
-// Where the painted moss rim ends, out from the middle (the painted outline is at 1): past it, the stone is its rock
-// side, because the cut-out's edge is spread colour, not painting.
-uniform float rim_end = 0.93;
 // How strongly the rock's light and dark break up the tops, and the rock's mean brightness that leaves them as is.
 uniform float breakup = 0.3;
 uniform float rock_mean = 0.27;
+// The tops keep their painted light and dark but take this hue, the ground's teal-grey, by this much.
+uniform vec3 stone_hue : source_color = vec3(0.86, 1.0, 0.94);
+uniform float recolour = 1.0;
 // Multiplies the painted tops, so they sit at the painted ground's value.
 uniform vec3 tint : source_color = vec3(1.0, 1.0, 1.0);
-// How far the painted top reaches past the stone's middle: above 1 pulls the painted rim in from the bevels onto
-// the flat top.
+// How much of the painted top the stone shows, out from its middle: below 1 keeps the painted moss ring past the
+// stone's edge, so only the worn middle shows.
 uniform float fit = 1.0;
+// Dark moss creeping in from the stone's edge, ragged by the rock's grain, so the edge sinks into the ground instead
+// of ending in a ring; past the flat top it covers the bevels. How far in it reaches (share of the flat top's half
+// width), how ragged, and how thick at the edge.
+uniform vec3 moss_color : source_color = vec3(0.13, 0.19, 0.13);
+uniform float moss_width = 0.45;
+uniform float moss_rough = 0.25;
+uniform float moss_amount = 0.85;
 // How dark the faces turned away from the sun get.
 uniform float turned_away = 0.7;
 
@@ -53,12 +60,15 @@ void fragment() {
 	vec2 uv = clamp(lp * fit * 0.5 + 0.5, 0.004, 0.996);
 	vec3 top = texture(tops, vec2((uv.x + top_index) / TOPS, uv.y)).rgb;
 	float grain = dot(texture(rock, lp * grain_tile + grain_offset).rgb, vec3(1.0 / 3.0)) / rock_mean;
-	top *= mix(1.0, grain, breakup) * tint;
+	top *= mix(1.0, grain, breakup);
+	const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+	top = mix(top, dot(top, LUMA) * stone_hue / dot(stone_hue, LUMA), recolour) * tint;
 	vec3 w = pow(abs(wn), vec3(4.0));
 	vec3 side = triplanar(rock, wp / tile, w / (w.x + w.y + w.z)) * side_tint;
-	// Past the painted outline, and on faces turned away from up, the stone is its bare rock side.
-	float on_side = max(1.0 - smoothstep(0.55, 0.8, wn.y), smoothstep(rim_end, rim_end + 0.06, length(lp * fit)));
-	top = mix(top, side, on_side);
+	// Faces turned away from up are the stone's bare rock side.
+	top = mix(top, side, 1.0 - smoothstep(0.55, 0.8, wn.y));
+	float ragged = dot(texture(rock, lp * 1.7 + grain_offset.yx).rgb, vec3(1.0 / 3.0)) / rock_mean - 1.0;
+	top = mix(top, moss_color, smoothstep(1.0 - moss_width, 1.0, length(lp) + ragged * moss_rough) * moss_amount);
 	ALBEDO = painted_light(top, wp, clamp(wn.y * 0.5 + 0.5, 0.0, 1.0));
 }
 

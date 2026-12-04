@@ -8,5 +8,4 @@
 shader = ExtResource("1_shader")
 shader_parameter/tops = ExtResource("2_tops")
 shader_parameter/rock = ExtResource("3_rock")
-shader_parameter/fit = 1.15
-shader_parameter/tint = Color(0.9, 1.0, 1.12, 1)
+shader_parameter/fit = 0.75

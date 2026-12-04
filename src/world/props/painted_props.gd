@@ -14,6 +14,8 @@ const ROCK := preload("res://src/world/props/painted_rock.tres")
 const STONE := preload("res://src/world/props/painted_stone.tres")
 ## How many painted tops the stone material's atlas holds.
 const STONE_TOPS := 3
+## A stone's vertices whose normal points up at least this much make its flat top.
+const UP_FACING := 0.8
 const PIECES := "res://assets/painted/%s.webp"
 ## Cards sink into the ground by this share of their height, so their painted foot doesn't float.
 const SINK := 0.03
@@ -249,7 +251,7 @@ func _pick_stone_tops() -> void:
 
 ## A copy of [param source] where every vertex carries its own stone piece's middle and half size across (x, z, in
 ## the mesh's space) in CUSTOM0, and which painted top that piece takes in UV2's x. A piece is a set of triangles
-## joined through shared vertex positions.
+## joined through shared vertex positions; its size is its flat top's, not its bevels' or base's.
 static func _with_pieces(source: Mesh, first_top: int) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for s in source.get_surface_count():
@@ -267,8 +269,11 @@ static func _with_pieces(source: Mesh, first_top: int) -> ArrayMesh:
 		for t in range(0, indices.size(), 3):
 			_join(parent, indices[t], indices[t + 1])
 			_join(parent, indices[t], indices[t + 2])
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var bounds := {}
 		for v in verts.size():
+			if normals[v].y < UP_FACING:
+				continue
 			var root := _root(parent, v)
 			var p := Vector2(verts[v].x, verts[v].z)
 			bounds[root] = (bounds[root] as Rect2).expand(p) if root in bounds else Rect2(p, Vector2.ZERO)
@@ -281,13 +286,13 @@ static func _with_pieces(source: Mesh, first_top: int) -> ArrayMesh:
 		uv2.resize(verts.size())
 		for v in verts.size():
 			var root := _root(parent, v)
-			var box: Rect2 = bounds[root]
+			var box: Rect2 = bounds.get(root, Rect2())
 			var c := box.get_center()
 			custom[v * 4] = c.x
 			custom[v * 4 + 1] = c.y
 			custom[v * 4 + 2] = maxf(box.size.x * 0.5, 1e-4)
 			custom[v * 4 + 3] = maxf(box.size.y * 0.5, 1e-4)
-			uv2[v] = Vector2(tops[root], 0)
+			uv2[v] = Vector2(tops.get(root, 0), 0)
 		arrays[Mesh.ARRAY_CUSTOM0] = custom
 		arrays[Mesh.ARRAY_TEX_UV2] = uv2
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
