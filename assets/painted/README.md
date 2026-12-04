@@ -38,7 +38,6 @@ is the ninth piece of `props/P4-bits.jpg` even though `bit10` to `bit12` aren't 
 | `moss1`-`7`, `leaf1`-`15`, `edge1`-`3`, `edge5`, `twig1`-`6` | O1, O2, O3, O4 | flat over the ground |
 | `floor`, `path`, `rockside`, `rocktop` | G3, G4, R3, R2 | ground and rock tiles |
 | `back3` | B3 | glowing back layer |
-| `front` | P5 | blurred framing grass in front of the camera |
 | `drumback1`-`5`, `tubabeetle1`-`5`, `marimbug1`-`5`, `hornmoth1`-`5`, `squeezebox1`-`5` | D2, A1, A2, A3, S1 | the band, five views each |
 
 Each creature view has a `_m` mask beside it: the part recoloured in the player's colour. `band.json` holds each
