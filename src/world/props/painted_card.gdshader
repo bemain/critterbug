@@ -2,8 +2,9 @@ shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 // A painted card standing upright (grass, tufts, mushrooms, boulders, small stones): it turns about the vertical to
 // face the camera and is cut at half alpha, so it sorts against the band by depth. Where the painting runs off the
-// card's side, the cut wanders instead of running straight down. It fades out with a dither right in front of the
-// camera. Like the painted ground, the sun only tints it; the painted light (painted_light.gdshaderinc) lights it.
+// card's side, the cut wanders instead of running straight down. It always draws whole, however near the camera; a band
+// member it hides shows through as a silhouette (creature_sprite.gd). Like the painted ground, the sun only tints it;
+// the painted light (painted_light.gdshaderinc) lights it.
 
 #include "res://src/world/look/painted_light.gdshaderinc"
 
@@ -11,9 +12,6 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 uniform vec3 tint : source_color = vec3(0.88, 0.94, 0.94);
 // The share of the width in which the side cut turns ragged.
 uniform float side_rag = 0.14;
-// Distance from the camera over which a card fades in.
-uniform float fade_min = 3.5;
-uniform float fade_max = 4.0;
 // The share of the card's height, from its bottom, over which it dithers away, so a painted foot that ends in a broad
 // edge melts into the ground instead of being cut along it. 0: no fade.
 uniform float foot_fade = 0.0;
@@ -47,14 +45,13 @@ float pc_noise(float p) {
 }
 
 void fragment() {
-	const vec3 magic = vec3(0.06711056, 0.00583715, 52.9829189);
-	float dither = fract(magic.z * fract(dot(FRAGCOORD.xy, magic.xy)));
-	float fade = smoothstep(fade_min, fade_max, length(VERTEX));
 	if (foot_fade > 0.0) {
-		fade *= smoothstep(0.0, foot_fade, 1.0 - UV.y);
-	}
-	if (fade < 0.001 || fade < dither) {
-		discard;
+		const vec3 magic = vec3(0.06711056, 0.00583715, 52.9829189);
+		float dither = fract(magic.z * fract(dot(FRAGCOORD.xy, magic.xy)));
+		float fade = smoothstep(0.0, foot_fade, 1.0 - UV.y);
+		if (fade < 0.001 || fade < dither) {
+			discard;
+		}
 	}
 	vec4 c = texture(tex, UV);
 	ALBEDO = painted_light(c.rgb * tint, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0 - UV.y)
