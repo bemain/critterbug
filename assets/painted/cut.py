@@ -93,15 +93,6 @@ def alpha_hard(img, lo=0.035, hi=0.11, fill=True, no_shadow=False):
     return a, bg
 
 
-def alpha_soft(img):
-    """Blurred dark foreground: alpha is how far a pixel is from the grey, relative to the darkest leaves."""
-    bg = bg_of(img)
-    d = np.linalg.norm(img - bg, axis=2)
-    a = np.clip(d / np.percentile(d, 99.5), 0, 1)
-    a = np.clip((a - 0.25) / 0.75, 0, 1) ** 1.3
-    return a, bg
-
-
 def clean(rgb, a, erode=1, solid=0.9):
     """Remove the pale fringe: erode the alpha (the generator paints a light halo a pixel or two wide), then give
     every pixel that isn't solid the colour of the nearest solid one. Edge pixels lose the grey mixed into them, and
@@ -314,15 +305,12 @@ for k, sheet in enumerate(["F1a-cliff", "F1b-cliff", "F1c-cliff"]):
     magenta(f"cliffs/{sheet}.jpg", f"cliff{k + 1}", 2048, numbered=False, solo=True)
 magenta("cliffs/F2b-cliff-end.jpg", "cliffend", 2048, numbered=False, solo=True)
 
-# Ground and rock tiles, the glowing back layer, and the blurred framing grass in front of the camera.
+# Ground and rock tiles, and the glowing back layer.
 tile("ground/G3-moss-floor.jpg", "floor")
 tile("ground/G4-cobble-path.jpg", "path")
 tile("ground/R3-rock-side.jpg", "rockside")
 tile("ground/R2-rock-top.jpg", "rocktop")
 tile("back/B3-back-layer.jpg", "back3")
-img = load("props/P5-front-grass.jpg")
-a, bg = alpha_soft(img)
-save(unmix(img, a, bg), a, "front", erode=0)
 
 # The band: five walking views per creature, each with a player-colour mask. The mean brightness of each creature's
 # masked part goes into band.json, so the game can recolour it without changing its shading. They keep the colour key:

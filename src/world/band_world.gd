@@ -69,7 +69,6 @@ func _ready() -> void:
 	layer.add_child(_fade)
 	band = Band.new()
 	add_child(band)
-	band.camera.add_child(Framing.new())
 	_load_area(FIRST_AREA)
 	if get_tree().current_scene == self:
 		band.spawn(Band.local_players())
