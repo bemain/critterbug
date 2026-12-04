@@ -7,6 +7,8 @@ render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 #include "res://src/world/look/painted_light.gdshaderinc"
 
 uniform sampler2D tops : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+// Multiplies the painted tops, so they sit at the painted ground's value.
+uniform vec3 tint : source_color = vec3(1.0, 1.0, 1.0);
 // How dark the faces turned away from the sun get.
 uniform float turned_away = 0.7;
 
@@ -28,7 +30,7 @@ void vertex() {
 void fragment() {
 	vec2 uv = clamp(lp * 0.5 + 0.5, 0.004, 0.996);
 	vec3 top = texture(tops, vec2((uv.x + top_index) / TOPS, uv.y)).rgb;
-	ALBEDO = painted_light(top, wp, clamp(wn.y * 0.5 + 0.5, 0.0, 1.0));
+	ALBEDO = painted_light(top * tint, wp, clamp(wn.y * 0.5 + 0.5, 0.0, 1.0));
 }
 
 void light() {

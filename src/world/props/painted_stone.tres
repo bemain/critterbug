@@ -6,3 +6,4 @@
 [resource]
 shader = ExtResource("1_shader")
 shader_parameter/tops = ExtResource("2_tops")
+shader_parameter/tint = Color(0.75, 0.75, 0.75, 1)
