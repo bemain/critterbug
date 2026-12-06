@@ -44,7 +44,7 @@ var _textures := {}
 func _ready() -> void:
 	var m := get_active_material(0) as ShaderMaterial
 	var clear := walkable.grow_individual(mist_margin.x, mist_margin.y, mist_margin.z, mist_margin.w)
-	m.set_shader_parameter("walkable", Vector4(clear.position.x, clear.position.y, clear.end.x, clear.end.y))
+	RenderingServer.global_shader_parameter_set("painted_clear", Vector4(clear.position.x, clear.position.y, clear.end.x, clear.end.y))
 	var map_rect := walkable.grow(MAP_MARGIN)
 	m.set_shader_parameter("path_map", _path_distance_map(_path_points(), map_rect))
 	m.set_shader_parameter("path_map_rect", Vector4(map_rect.position.x, map_rect.position.y, map_rect.size.x, map_rect.size.y))

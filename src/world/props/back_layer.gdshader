@@ -9,7 +9,6 @@ render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
 
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 uniform vec3 tint : source_color = vec3(0.9, 0.95, 0.95);
-uniform vec3 mist : source_color = vec3(0.58, 0.69, 0.67);
 // The share of the card's height below the ground, and how far above that it takes to fade in.
 uniform float foot = 0.15;
 uniform float fade = 0.14;
@@ -21,7 +20,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 m = mix(mist, DUSK_MIST, painted_dusk);
+	vec3 m = mist_colour();
 	// The prototype's dusk tint, sRGB 0.3/0.36/0.42, in linear.
 	vec3 t = mix(tint, vec3(0.071, 0.106, 0.149), painted_dusk);
 	ALBEDO = mix(m, texture(tex, UV).rgb * t, smoothstep(foot, foot + fade, 1.0 - UV.y));

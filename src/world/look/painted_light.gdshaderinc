@@ -33,9 +33,15 @@ global uniform vec4 painted_pool_15;
 global uniform float painted_dusk;
 // How much the glowing mushrooms glow of themselves, on top of the light (0 by day).
 global uniform float painted_glow;
+// The area's clear rectangle (min x, min z, max x, max z), which its PaintedGround sets. Everything painted fades into
+// the mist past it: the mist starts a little inside it and is solid MIST_FADE units beyond it.
+global uniform vec4 painted_clear;
 
-// Dusk blue, sRGB 0.24/0.31/0.36 as the prototype gives it, in linear.
+// The mist at the world's edge by day, sRGB 0.58/0.69/0.67, and dusk blue, sRGB 0.24/0.31/0.36 as the prototype gives
+// it, both in linear.
+const vec3 PAINTED_MIST = vec3(0.296, 0.434, 0.407);
 const vec3 DUSK_MIST = vec3(0.043, 0.076, 0.106);
+const float MIST_FADE = 5.0;
 const vec3 GLOW_COLOUR = vec3(1.0, 0.78, 0.45);
 // The least light a creature gets at dusk: about half its day brightness on screen.
 const float DUSK_CREATURE_FLOOR = 0.3;
@@ -92,13 +98,32 @@ float pool_light(vec3 wp) {
 	return min(sum, 1.4) * mix(1.0, smoothstep(0.38, 0.62, n), painted_dapple);
 }
 
+vec3 mist_colour() {
+	return mix(PAINTED_MIST, DUSK_MIST, painted_dusk);
+}
+
+// How far a point lies past the clear rectangle, with a wandering edge; negative inside it.
+float mist_depth(vec2 at) {
+	vec2 outside = max(painted_clear.xy - at, at - painted_clear.zw);
+	return max(outside.x, outside.y) + (pl_noise(at * 0.8) - 0.5) * 1.2;
+}
+
+vec3 painted_mist(vec3 col, vec3 wp) {
+	return mix(col, mist_colour(), smoothstep(-1.0, MIST_FADE, mist_depth(wp.xz)));
+}
+
 // albedo in the painted light at world point wp. up: how much the surface faces the sky, 0 to 1 (the tops of cards
-// and rocks catch more of the light).
-vec3 painted_light(vec3 albedo, vec3 wp, float up) {
+// and rocks catch more of the light). The band uses this; the scenery uses painted_light.
+vec3 painted_light_unmisted(vec3 albedo, vec3 wp, float up) {
 	if (painted_light_on <= 0.0) {
 		return albedo;
 	}
 	float l = pool_light(wp) * mix(0.45, 1.0, up);
 	vec3 lit = albedo * mix(painted_shade, painted_warm, min(l, 1.0)) + albedo * painted_warm * max(l - 1.0, 0.0) * 0.6;
 	return mix(albedo, lit, painted_light_on);
+}
+
+// The same, faded into the mist past the clear rectangle.
+vec3 painted_light(vec3 albedo, vec3 wp, float up) {
+	return painted_mist(painted_light_unmisted(albedo, wp, up), wp);
 }
