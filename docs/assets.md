@@ -25,10 +25,10 @@ folders, outside it, are not included. Its two C# files (`DialogueManager.cs` an
 
 | Asset | Path | How | Added |
 |---|---|---|---|
-| Placeholder snail critter | `assets/critters/snail/snail.glb`, scene `src/world/critters/Snail.tscn` | Built by `assets/critters/snail/build_snail.py` in Blender 5.3. No AI-generated parts. | 2026-11-23 |
+| (none yet) | | | |
 
 ## AI-generated
 
 | File | Model | Date | Notes |
 |---|---|---|---|
-| (none yet) | | | |
+| `assets/painted/snail1.webp` to `snail5.webp` | Google Gemini (the sheets' embedded metadata says "Created by Google Generative AI") | 2026-11-30 | The snail critter's five views, cut from two generated sheets by `assets/painted/cut.py`. |

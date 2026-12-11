@@ -113,16 +113,14 @@ like a forest. All values are in `src/world/World.tscn`.
 
 ## Characters and critters
 
-Not designed yet. Player placeholders are simple shapes in P1–P4 colours (release 0.3 plan). When critters and the
-troubadours are designed, they follow the shapes and palette above, and each gets one accent colour that reads
-against the greens.
+The band and the critters are painted creatures: cut-out cards that turn to the camera and show one of five painted
+views (`src/world/creature_sprite.gd`). Each gets one accent colour that reads against the greens.
 
-- Critters live in `src/world/critters/`, one scene per critter, with a `StaticBody3D` root, the model as `Model`
-  and a collision shape. Models come from Blender scripts kept next to the exported `.glb` in
-  `assets/critters/<name>/`, so they can be rebuilt.
-- A critter faces +Z in Godot (Blender -Y), so its face shows when it isn't rotated.
-- The placeholder snail is 1.74 units tall, so it stands taller than a band member without dwarfing the clearing.
-  Its orange shell is its accent colour.
+- Critters live in `src/world/critters/`, one scene per critter, with a `StaticBody3D` root, a `CreatureSprite` as
+  `Sprite` and a collision shape. Their views are cut from the generated sheets by `assets/painted/cut.py`.
+- A critter faces +Z, so its face shows when it isn't rotated.
+- The snail is 1.7 units tall from the front, so it stands taller than a band member without dwarfing the clearing.
+  Its orange shell is its accent colour, and keeps one size in every view.
 
 ## Asset records
 
