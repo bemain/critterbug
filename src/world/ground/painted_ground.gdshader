@@ -14,6 +14,8 @@ uniform vec2 cobble_size = vec2(5.0, 2.73);
 uniform float path_width = 0.75;
 uniform vec3 edge_dark = vec3(0.55, 0.62, 0.62);
 uniform float patch_low = 0.8;
+// How far past where the mist turns solid the ground goes on before it ends.
+uniform float mist_reach = 0.6;
 
 // Each point's distance from the path's middle line, over the rectangle path_map_rect (x, z, width, depth).
 uniform sampler2D path_map : filter_linear, repeat_disable;
@@ -75,7 +77,7 @@ void fragment() {
 		col *= mix(vec3(1.0), edge_dark, rim * 0.4);
 	}
 	// Where the mist is solid the ground ends, and the area's back layer, drawn at the far plane, shows beyond.
-	if (mist_depth(p) > MIST_FADE + 0.6) {
+	if (mist_depth(p) > MIST_FADE + mist_reach) {
 		discard;
 	}
 	ALBEDO = painted_light(col, wp, 1.0);

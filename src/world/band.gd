@@ -9,7 +9,7 @@ class_name Band extends Node3D
 ## they walk or stand still.
 
 ## The camera's pitch, looking down, in degrees. It is low, so the giant grass reads as a forest.
-const CAMERA_PITCH := 32.0
+const CAMERA_PITCH := 26.0
 ## How far the camera is from the middle of the band when everyone is together, in units.
 const MIN_DISTANCE := 5.0
 ## How far the camera pulls back at most, in units.

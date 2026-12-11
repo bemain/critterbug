@@ -33,6 +33,9 @@ const CLUSTERS_ELSEWHERE := 0.06
 ## How much further the ground stays clear of mist past each walkable edge (left, top, right, bottom): for an edge
 ## whose painted wall has gaps the ground shows through.
 @export var mist_margin := Vector4.ZERO
+## How far past where the mist turns solid the ground goes on before it ends and the back layer shows. Make it
+## reach the mesh's edge where the camera sees past the mist, so the top of the frame is mist, not backdrop.
+@export var mist_reach := 0.6
 @export var layout_seed := 1
 
 var _rng := RandomNumberGenerator.new()
@@ -45,6 +48,7 @@ func _ready() -> void:
 	var m := get_active_material(0) as ShaderMaterial
 	var clear := walkable.grow_individual(mist_margin.x, mist_margin.y, mist_margin.z, mist_margin.w)
 	RenderingServer.global_shader_parameter_set("painted_clear", Vector4(clear.position.x, clear.position.y, clear.end.x, clear.end.y))
+	m.set_shader_parameter("mist_reach", mist_reach)
 	var map_rect := walkable.grow(MAP_MARGIN)
 	m.set_shader_parameter("path_map", _path_distance_map(_path_points(), map_rect))
 	m.set_shader_parameter("path_map_rect", Vector4(map_rect.position.x, map_rect.position.y, map_rect.size.x, map_rect.size.y))
