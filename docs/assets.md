@@ -31,4 +31,4 @@ folders, outside it, are not included. Its two C# files (`DialogueManager.cs` an
 
 | File | Model | Date | Notes |
 |---|---|---|---|
-| `assets/painted/snail1.webp` to `snail5.webp` | Google Gemini (the sheets' embedded metadata says "Created by Google Generative AI") | 2026-11-30 | The snail critter's five views, cut from two generated sheets by `assets/painted/cut.py`. |
+| `assets/painted/snail1.webp` to `snail5.webp` | Google generative AI; the sheets' embedded metadata says "Created by Google Generative AI" and doesn't name the model | 2026-11-30 | The snail critter's five views, cut from two generated sheets by `assets/painted/cut.py`. |
