@@ -113,8 +113,10 @@ like a forest. All values are in `src/world/World.tscn`.
 
 ## Characters and critters
 
-The band and the critters are painted creatures: cut-out cards that turn to the camera and show one of five painted
-views (`src/world/creature_sprite.gd`). Each gets one accent colour that reads against the greens.
+The band and the critters are painted creatures: cut-out cards that turn to the camera
+(`src/world/creature_sprite.gd`). Each gets one accent colour that reads against the greens. A band member shows one of
+five painted views as it turns. A critter has one view facing the camera by default, mirrored at most; the snail is the
+exception, with five.
 
 - Critters live in `src/world/critters/`, one scene per critter, with a `StaticBody3D` root, a `CreatureSprite` as
   `Sprite` and a collision shape. Their views are cut from the generated sheets by `assets/painted/cut.py`.
