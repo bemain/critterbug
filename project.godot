@@ -156,6 +156,10 @@ painted_dusk={
 "type": "float",
 "value": 0.0
 }
+painted_clear={
+"type": "vec4",
+"value": Vector4(-10000, -10000, 10000, 10000)
+}
 painted_glow={
 "type": "float",
 "value": 0.0

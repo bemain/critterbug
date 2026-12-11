@@ -37,7 +37,7 @@ void fragment() {
 	vec3 srgb = pow(c.rgb, vec3(1.0 / 2.2));
 	float k = dot(srgb, vec3(0.3, 0.59, 0.11)) / ref_luma;
 	vec3 albedo = mix(c.rgb, pow(clamp(player * k, 0.0, 1.0), vec3(2.2)), m);
-	vec3 lit = painted_light(albedo, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0 - UV.y);
+	vec3 lit = painted_light_unmisted(albedo, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0 - UV.y);
 	// At dusk the band stays the brightest thing outside a pool, so players and their colours stay easy to find.
 	ALBEDO = mix(lit, max(lit, albedo * DUSK_CREATURE_FLOOR), painted_dusk);
 	ALPHA = c.a;

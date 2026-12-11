@@ -14,11 +14,6 @@ uniform vec2 cobble_size = vec2(5.0, 2.73);
 uniform float path_width = 0.75;
 uniform vec3 edge_dark = vec3(0.55, 0.62, 0.62);
 uniform float patch_low = 0.8;
-uniform vec3 mist : source_color = vec3(0.58, 0.69, 0.67);
-// The walkable rectangle (min x, min z, max x, max z); the mist starts a little inside it and is solid fade_out
-// units beyond it.
-uniform vec4 walkable = vec4(-12.0, -12.0, 12.0, 12.0);
-uniform float fade_out = 5.0;
 
 // Each point's distance from the path's middle line, over the rectangle path_map_rect (x, z, width, depth).
 uniform sampler2D path_map : filter_linear, repeat_disable;
@@ -79,13 +74,11 @@ void fragment() {
 		float rim = smoothstep(0.25, 0.0, abs(d - path_width - 0.06));
 		col *= mix(vec3(1.0), edge_dark, rim * 0.4);
 	}
-	vec2 outside = max(walkable.xy - p, p - walkable.zw);
-	float out_by = max(outside.x, outside.y) + (vnoise(p * 0.8) - 0.5) * 1.2;
 	// Where the mist is solid the ground ends, and the area's back layer, drawn at the far plane, shows beyond.
-	if (out_by > fade_out + 0.6) {
+	if (mist_depth(p) > MIST_FADE + 0.6) {
 		discard;
 	}
-	ALBEDO = mix(painted_light(col, wp, 1.0), mix(mist, DUSK_MIST, painted_dusk), smoothstep(-1.0, fade_out, out_by));
+	ALBEDO = painted_light(col, wp, 1.0);
 }
 
 void light() {
