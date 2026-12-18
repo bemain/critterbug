@@ -18,11 +18,15 @@ folders, outside it, are not included. Its two C# files (`DialogueManager.cs` an
 `example_balloon/ExampleBalloon.cs`) are left out, since the game is GDScript. The game's balloon,
 `src/ui/dialogue/`, is a copy of the add-on's example balloon, so updating the add-on doesn't overwrite it.
 
+`icon.png` is probably Godot's default project icon, left from the project's creation in 2024. `project.godot` still
+names it as the application icon, but it isn't meant as the game's icon.
+
 ## Made in-house
 
 | Asset | Path | How | Added |
 |---|---|---|---|
-| (none yet) | | | |
+| "In Treble", the song's three parts (bass, drums, the rest) | `songs/jazz_swing/` | Made by Erik Lagerstedt for this game | 2025-06-24 |
+| Note shapes: circle, pentagon, square, triangle | `src/song_track/assets/` | Made by Erik Lagerstedt for this game | 2025-06-29 |
 
 ## AI-generated
 
