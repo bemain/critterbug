@@ -8,11 +8,8 @@ script = ExtResource("1_critter")
 
 [node name="Model" parent="." instance=ExtResource("2_model")]
 
-[node name="Prompt" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
-billboard = 1
-no_depth_test = true
-pixel_size = 0.004
-outline_size = 12
+[node name="Prompt" type="Label" parent="."]
+theme_override_constants/outline_size = 8
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_font_sizes/font_size = 30
 text = "Talk: Enter / A"
-font_size = 64
