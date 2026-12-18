@@ -2,7 +2,7 @@ class_name Critter extends Node3D
 ## A critter the band can talk to. When a player stands within [member talk_radius], a prompt shows
 ## above it, and that player's confirm starts [member dialogue] at [member title].
 ##
-## Its look and its collision are the one [code]Model[/code] child (for now the snail,
+## Its look and its collision are the one [code]Model[/code] child (for now the snail, a painted [CreatureSprite],
 ## [code]src/world/critters/Snail.tscn[/code]); swap that node to change the critter.
 
 ## The conversation, as a Dialogue Manager file.

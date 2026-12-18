@@ -1,13 +1,17 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 // A painted creature: a card that turns about the vertical to face the camera, cut at half alpha so it sorts against
-// the props by depth. The part its mask marks is repainted in the player's colour at the painting's own brightness,
-// so the shading stays. Like the painted cards, the sun only tints it; the painted light (painted_light.gdshaderinc)
+// the props by depth. On a player's creature, the part its mask marks is repainted in the player's colour at the
+// painting's own brightness, so the shading stays. Like the painted cards, the sun only tints it; the painted light (painted_light.gdshaderinc)
 // lights it.
 
 #include "res://src/world/look/painted_light.gdshaderinc"
 
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
+// Multiplies the painting's colours.
+uniform vec3 tint : source_color = vec3(1.0);
+// Whether it is a player's creature rather than a critter.
+uniform bool is_players = false;
 // 1 where the creature is painted in its own colour, which takes the player's colour.
 uniform sampler2D mask : hint_default_black, filter_linear_mipmap_anisotropic;
 // The player's colour. Godot hands it over in linear, and the recolour below converts it once more, as the
@@ -37,9 +41,10 @@ void fragment() {
 	vec3 srgb = pow(c.rgb, vec3(1.0 / 2.2));
 	float k = dot(srgb, vec3(0.3, 0.59, 0.11)) / ref_luma;
 	vec3 albedo = mix(c.rgb, pow(clamp(player * k, 0.0, 1.0), vec3(2.2)), m);
+	albedo *= tint;
 	vec3 lit = painted_light_unmisted(albedo, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0 - UV.y);
 	// At dusk the band stays the brightest thing outside a pool, so players and their colours stay easy to find.
-	ALBEDO = mix(lit, max(lit, albedo * DUSK_CREATURE_FLOOR), painted_dusk);
+	ALBEDO = is_players ? mix(lit, max(lit, albedo * DUSK_CREATURE_FLOOR), painted_dusk) : lit;
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }

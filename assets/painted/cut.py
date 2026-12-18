@@ -217,6 +217,25 @@ def single(name, prefix, fade=0.0):
     save(unmix(img, a, bg_of(img)), a, prefix, fade=fade, erode=0)
 
 
+def shell_height(name):
+    """The height of a snail view's shell, its largest orange area."""
+    im = np.asarray(Image.open(out / f"{name}.webp").convert("RGBA")).astype(np.float32) / 255.0
+    h, s, _ = hsv(im[..., :3])
+    orange = ndimage.binary_closing((im[..., 3] > 0.5) & (h < 45) & (s > 0.35), iterations=6)
+    lab, _ = ndimage.label(orange)
+    ys = np.nonzero(lab == np.argmax(np.bincount(lab.ravel())[1:]) + 1)[0]
+    return ys.max() - ys.min() + 1
+
+
+def rescale(name, k):
+    """Resize a written piece, colour and alpha apart, as save() does."""
+    im = Image.open(out / f"{name}.webp").convert("RGBA")
+    target = (round(im.width * k), round(im.height * k))
+    scaled = im.convert("RGB").resize(target, Image.LANCZOS)
+    scaled.putalpha(im.getchannel("A").resize(target, Image.LANCZOS))
+    write(scaled, name)
+
+
 def local_bg(img, step=8, sigma=40):
     """A magenta sheet's background colour at every pixel, so a gradient background keys too: the clearly magenta
     pixels, averaged with a wide blur, spread into the art by normalised convolution."""
@@ -329,3 +348,13 @@ for creature, (sheet, bottom, mask) in BAND.items():
     refs[creature] = sum(lum) / len(lum)
 (out / "band.json").write_text(json.dumps(refs, indent=1))
 print(refs)
+
+# The snail: five views in its own colours. The sheet's profile came out without a shell, so it has its own image. The
+# views are painted at different scales, so each is scaled until its shell, which is round from every side, is as tall
+# as the front view's: the shell keeps its size as the snail turns, while its body and eyestalks may vary.
+pieces("creatures/E1-snail.jpg", "snail", join=18, matted=False)
+side = load("creatures/E1-snail-side.jpg")
+side_a, side_bg = alpha_hard(side)
+save(unmix(side, side_a, side_bg), side_a, "snail3")
+for n in range(2, 6):
+    rescale(f"snail{n}", shell_height("snail1") / shell_height(f"snail{n}"))
