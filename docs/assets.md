@@ -26,7 +26,7 @@ folders, outside it, are not included. Its two C# files (`DialogueManager.cs` an
 
 ## AI-generated
 
-Everything in `assets/painted/` is cut from images generated with Google generative AI from the art seat's prompts.
+Every image in `assets/painted/` is cut from images generated with Google generative AI from the art seat's prompts.
 Each source sheet's embedded C2PA metadata says "Created by Google Generative AI" and marks it as trained algorithmic
 media; it doesn't name the model. The sheets aren't in the repository. How each piece is cut, and from which sheet, is
 in [`assets/painted/README.md`](../assets/painted/README.md). The dates are the sheets' dates.
