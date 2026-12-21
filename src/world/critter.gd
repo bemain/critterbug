@@ -36,6 +36,12 @@ func can_talk_to(character: BandCharacter) -> bool:
 	return Vector2(offset.x, offset.z).length() <= talk_radius
 
 
+## What [member dialogue] can use besides its own lines: the story's flags and, if this has a [SongListener] as a child,
+## the songs it heard.
+func dialogue_states() -> Array:
+	return [Story] + get_children().filter(func(child: Node): return child is SongListener)
+
+
 ## Show the prompt if [param is_shown].
 func show_prompt(is_shown: bool) -> void:
 	_prompt.visible = is_shown

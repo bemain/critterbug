@@ -1,11 +1,24 @@
+# The snail has a SongListener, so this file can ask what the band played near it:
+#   heard("in_treble")   whether In Treble was ever played to the end
+#   last_song()          the name of the last song played, to the end or not, or "" for none
+#   last_progress()      how much of that song was played, from 0 to 1
+# A song's name is its .chrp file's name. The song lines are placeholders.
 ~ start
 
-if flag("met_snail")
+if heard("in_treble")
+	Snail: You played it, all the way to the end! I'll hum it all day.
+elif last_song() == "in_treble"
+	Snail: You stopped! It was just getting good.
+elif last_song() != ""
+	Snail: Nice, but that's not the one I was hoping for.
+elif flag("met_snail")
 	Snail: Back again? The grass hasn't got any shorter.
 	- Have you seen any crumbs?
 		Snail: Only the ones I ate.
 	- See you later!
 		Snail: Mind your antennae.
+	- What would you like to hear?
+		Snail: In Treble. All of it, mind.
 else
 	Snail: Oh! A band, and such a small one. Hello!
 	Snail: Have you come all this way to play for me?

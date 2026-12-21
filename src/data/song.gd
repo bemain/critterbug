@@ -5,6 +5,11 @@ class_name Song extends Resource
 var id: String:
 	get: return (title.sha256_text() + artist.sha256_text()).sha256_text()
 
+## What dialogue files and story flags call this song: its file's name without the ending, such as "in_treble". Unlike
+## the title it never shows, so the title can change without breaking them.
+var name: String:
+	get: return resource_path.get_file().get_basename()
+
 ## The title of the song.
 @export var title: String
 ## The artist who wrote the song.

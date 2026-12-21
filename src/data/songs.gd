@@ -28,6 +28,9 @@ var painted_filter: int:
 
 var songs_dir: String = "res://songs"
 
+## Folders that start with this hold stand-ins for songs to come. Only the game run from its source loads them.
+const PLACEHOLDER_PREFIX := "placeholder_"
+
 
 ## All the songs that have already been loaded.
 var songs: Array = []
@@ -35,7 +38,9 @@ var songs: Array = []
 func _ready() -> void:
 	config.load(config_path)
 	
-	for path in _get_song_paths(songs_dir):
+	var paths := _get_song_paths(songs_dir)
+	paths.sort()  # Folders are read in any order, and the song list should always be the same.
+	for path in paths:
 		load_song(path)
 	
 	if not config.has_section_key("General", "latency"):
@@ -52,7 +57,7 @@ func _get_song_paths(path: String) -> Array[String]:
 		var file_path = path + "/" + file_name
 		if file_name.get_extension() == "chrp":
 			file_paths.append(file_path)
-		if dir.current_is_dir():
+		if dir.current_is_dir() and (OS.has_feature("editor") or not file_name.begins_with(PLACEHOLDER_PREFIX)):
 			file_paths += _get_song_paths(file_path)
 			
 		file_name = dir.get_next()

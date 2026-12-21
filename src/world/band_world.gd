@@ -12,7 +12,7 @@ extends Node3D
 ##
 ## Any player can also start a [WorldPerformance] where the band stands, with the [code]perform[/code] action: the band
 ## picks a song and parts, plays, and walks on. A small hint names the button while they can. During a song the
-## [WorldMenu] pauses it and can stop it.
+## [WorldMenu] pauses it and can stop it. Every [SongListener] near the band hears what it played.
 ##
 ## Any player can open the [WorldMenu], except while the band travels or talks. The band stands still
 ## while it is open. Devices that no player has are ignored, with one exception: while every player's
@@ -102,6 +102,9 @@ func _ready() -> void:
 	performance.ended.connect(func(song: Song, progress: float, is_finished: bool):
 		_rest_until_ms = Time.get_ticks_msec() + roundi(REST_S * 1000)
 		_hold_or_release_band()
+		for listener: SongListener in get_tree().get_nodes_in_group("song_listeners"):
+			if area.is_ancestor_of(listener) and listener.can_hear(band.characters):
+				listener.hear(song, progress, is_finished)
 		performance_ended.emit(song, progress, is_finished))
 	_load_area(FIRST_AREA)
 	if get_tree().current_scene == self:
@@ -254,7 +257,7 @@ func _talk(critter: Critter) -> void:
 	_balloon.tree_exited.connect(func():
 		_balloon = null
 		_hold_or_release_band())
-	_balloon.start(critter.dialogue, critter.title, [Story])
+	_balloon.start(critter.dialogue, critter.title, critter.dialogue_states())
 
 
 ## Fade out, swap to [param scene]'s area, put the band at [param entrance], and fade back in.

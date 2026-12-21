@@ -26,6 +26,7 @@ names it as the application icon, but it isn't meant as the game's icon.
 | Asset | Path | How | Added |
 |---|---|---|---|
 | "In Treble", the song's three parts (bass, drums, the rest) | `songs/in_treble/` | Made by Erik Lagerstedt for this game | 2025-06-24 |
+| **Placeholder** "Two Notes (placeholder)", three parts of sine tones and noise, until Erik's songs replace it | `songs/placeholder_two_notes/` | Made from generated tones by the build agent's script; nothing taken from elsewhere. Only the game run from its source loads it (`Songs.PLACEHOLDER_PREFIX`); leave `songs/placeholder_*` out of exports | 2026-12-21 |
 | Note shapes: circle, pentagon, square, triangle | `src/song_track/assets/` | Made by Erik Lagerstedt for this game | 2025-06-29 |
 
 ## AI-generated
