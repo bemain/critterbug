@@ -55,7 +55,8 @@ var _band: Array[Player] = []
 var is_held := false:
 	set(value):
 		is_held = value
-		_start_if_ready()
+		if is_visible_in_tree():
+			_start_if_ready()
 
 ## Pads that disconnected while the screen was hidden, such as during a song. Their slots are
 ## removed when the screen opens again, unless they reconnect first.

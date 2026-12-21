@@ -296,6 +296,7 @@ func _process(delta: float) -> void:
 		_is_resuming = false
 		paused = false
 		_pause_streams(false)
+		_on_player_finished()  # The song can have ended just as it was paused.
 	if playing and not paused and backing_player.playing:
 		var position := track_position
 		for i in players.size():
