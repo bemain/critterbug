@@ -27,6 +27,9 @@ extends Node3D
 const FIRST_AREA := "res://src/world/World.tscn"
 ## How long the fade out, and the fade back in, take, in seconds.
 const FADE_S := 0.4
+## How long after a song the band can't talk or start another, in seconds. Lanes share buttons with confirm, so a last
+## press on a lane would otherwise start a conversation.
+const REST_S := 0.5
 
 const _BALLOON: PackedScene = preload("res://src/ui/dialogue/DialogueBalloon.tscn")
 
@@ -58,6 +61,9 @@ var is_talking: bool:
 
 ## Picks and plays the band's songs.
 var performance: WorldPerformance
+
+## When the band can talk and start a song again after the last one, in milliseconds of [method Time.get_ticks_msec].
+var _rest_until_ms := 0
 
 ## The gamepads that have disconnected and not come back.
 var _disconnected: Dictionary[int, bool] = {}
@@ -94,6 +100,7 @@ func _ready() -> void:
 	add_child(performance)
 	performance.cancelled.connect(_hold_or_release_band)
 	performance.ended.connect(func(song: Song, progress: float, is_finished: bool):
+		_rest_until_ms = Time.get_ticks_msec() + roundi(REST_S * 1000)
 		_hold_or_release_band()
 		performance_ended.emit(song, progress, is_finished))
 	_load_area(FIRST_AREA)
@@ -148,7 +155,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			performance.cancel()
 		return
-	if is_menu_open or _is_travelling or performance.is_active or not is_press:
+	if is_menu_open or _is_travelling or performance.is_active or not is_press or Time.get_ticks_msec() < _rest_until_ms:
 		return
 	if event.is_action_pressed("perform") and _is_in_band(device):
 		get_viewport().set_input_as_handled()
