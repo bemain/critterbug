@@ -98,9 +98,20 @@ func _save() -> void:
 	file.set_value(_SECTION, "version", VERSION)
 	# One value rather than one per flag, so a file that is cut short can't pass for a story with fewer flags.
 	file.set_value(_SECTION, "flags", _flags)
+	var text := file.encode_to_text()
 	var new_path := save_path + ".new"
-	var error := file.save(new_path)
+	var error := _write(new_path, text)
 	if error == OK:
 		error = DirAccess.rename_absolute(new_path, save_path)
 	if error != OK:
 		push_error("Couldn't save the story to %s: %s" % [save_path, error_string(error)])
+
+
+## Write [param text] to a file at [param path], and read it back: on a full disk, writing can fail without an error.
+func _write(path: String, text: String) -> Error:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_string(text)
+	file.close()
+	return OK if FileAccess.get_file_as_string(path) == text else ERR_FILE_CANT_WRITE
