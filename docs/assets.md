@@ -25,7 +25,7 @@ names it as the application icon, but it isn't meant as the game's icon.
 
 | Asset | Path | How | Added |
 |---|---|---|---|
-| "In Treble", the song's three parts (bass, drums, the rest) | `songs/jazz_swing/` | Made by Erik Lagerstedt for this game | 2025-06-24 |
+| "In Treble", the song's three parts (bass, drums, the rest) | `songs/in_treble/` | Made by Erik Lagerstedt for this game | 2025-06-24 |
 | Note shapes: circle, pentagon, square, triangle | `src/song_track/assets/` | Made by Erik Lagerstedt for this game | 2025-06-29 |
 
 ## AI-generated
