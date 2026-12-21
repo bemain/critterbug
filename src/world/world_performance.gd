@@ -18,12 +18,13 @@ const _SONG_LIST: PackedScene = preload("res://src/ui/SongSelectionMenu.tscn")
 ## How dark the world gets behind the pickers.
 const PICKING_SHADE := Color(0.03, 0.07, 0.08, 0.6)
 
-## The most of the screen's height the tracks cover, and the room under and between them, in pixels.
-const TRACKS_HEIGHT := 0.6
+## How much of the screen's height the tracks cover, from the bottom. The band stands above that.
+const TRACKS_HEIGHT := 0.5
+## The room beside and between the tracks, in pixels.
 const TRACKS_MARGIN := 12.0
 
-## Where the count-in shows, between the band and the tracks, as a fraction of the screen's height from the top.
-const COUNT_IN_HEIGHT := 0.34
+## How far down the count-in shows, as a fraction of the screen's height.
+const COUNT_IN_HEIGHT := 0.62
 
 ## Whether the band is picking or playing.
 var is_active: bool:
@@ -36,11 +37,6 @@ var is_picking: bool:
 ## Whether a song is going on, also while it is paused.
 var is_playing: bool:
 	get: return _song_manager.playing
-
-## Whether the song going on stands still.
-var paused: bool:
-	get: return _song_manager.paused
-	set(value): _song_manager.paused = value
 
 var _players: Array[Player] = []
 
@@ -56,9 +52,8 @@ func _ready() -> void:
 	_song_manager.shows_score = false
 	add_child(_song_manager)
 	_count_in.add_theme_font_size_override("font_size", 64)
-	_count_in.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_count_in.anchor_top = COUNT_IN_HEIGHT
-	_count_in.anchor_bottom = COUNT_IN_HEIGHT
+	_count_in.add_theme_constant_override("outline_size", 8)
+	_count_in.add_theme_color_override("font_outline_color", Color.BLACK)
 	_count_in.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_count_in.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(_count_in)
@@ -98,6 +93,18 @@ func cancel() -> void:
 	cancelled.emit()
 
 
+## Make the song going on stand still until [method resume], or keep a song from starting while the band picks.
+func pause() -> void:
+	_parts.is_held = is_picking
+	_song_manager.pause()
+
+
+## Count the song in again and let it go on, or let the band start one again.
+func resume() -> void:
+	_parts.is_held = false
+	_song_manager.resume()
+
+
 ## Stop the song where it is.
 func stop() -> void:
 	var song := _song_manager.current_song
@@ -123,14 +130,23 @@ func _play(players: Array[Player]) -> void:
 	_place_tracks()
 
 
-## Stand the tracks side by side along the bottom of the screen, below the band.
+## Stand the tracks at the bottom of the screen, half of them at each side, so the world shows between them. A lone
+## player's track stands in the middle. The count-in shows in the middle, or beside a lone track.
 func _place_tracks() -> void:
 	var count := _song_manager.tracks.size()
 	var screen := get_viewport().get_visible_rect().size
 	var height := screen.y * TRACKS_HEIGHT
 	var width := minf(height * PartTrack.BOUNDS.size.aspect(), screen.x / maxi(count, 1) - TRACKS_MARGIN)
-	var left := (screen.x - count * width - (count - 1) * TRACKS_MARGIN) / 2
+	var step := width + TRACKS_MARGIN
 	var slots: Array[Rect2] = []
 	for i in count:
-		slots.append(Rect2(left + i * (width + TRACKS_MARGIN), screen.y - height, width, height))
+		var left := TRACKS_MARGIN + i * step if i < ceili(count / 2.0) else screen.x - (count - i) * step
+		if count == 1:
+			left = (screen.x - width) / 2
+		slots.append(Rect2(left, screen.y - height, width, height))
 	_song_manager.place_tracks(slots)
+	var count_in_at := Vector2(screen.x / 2 + (step if count == 1 else 0.0), screen.y * COUNT_IN_HEIGHT)
+	_count_in.offset_left = count_in_at.x
+	_count_in.offset_right = count_in_at.x
+	_count_in.offset_top = count_in_at.y
+	_count_in.offset_bottom = count_in_at.y

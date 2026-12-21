@@ -64,15 +64,17 @@ var lane_input: LaneInput
 var playing: bool:
 	get: return current_song != null
 
-## Whether the song being played is paused: its audio, notes and judging stand still, and presses are ignored.
-var paused := false:
-	set(value):
-		paused = value
-		AudioServer.lock()
-		backing_player.stream_paused = value
-		for part_player: AudioStreamPlayer in part_players.values():
-			part_player.stream_paused = value
-		AudioServer.unlock()
+## Whether the song being played stands still: its audio, notes and judging. It does from [method pause] until the
+## count-in after [method resume] is over. Letting go of a hold meanwhile is forgiven, as a player needs their hands for
+## the menu: the hold then lasts to its end.
+var paused := false
+
+## The clicks that count a paused song in again.
+var _resume_clicks: AudioStreamPlayer
+## How long those clicks last before the song goes on, in seconds.
+var _resume_after_s: float = 0.0
+## Whether a paused song is counting in.
+var _is_resuming := false
 
 ## How much of the [member current_song] has been played, from 0 to 1.
 var progress: float:
@@ -98,9 +100,12 @@ var _count_in_s: float = 0.0
 var _song_length_s: float = 0.0
 
 ## The beat of the count-in that the player is hearing, from 1 to the song's beats per bar, or 0
-## outside the count-in.
+## outside the count-in. A paused song counts in again before it goes on.
 var count_in_beat: int:
 	get:
+		if paused:
+			var clicked_s := _resume_after_s - _resume_in_s() - Songs.audio_latency_ms / 1000
+			return int(clicked_s / (60.0 / current_song.bpm)) + 1 if _is_resuming and clicked_s >= 0 else 0
 		if not playing or track_position >= 0 or track_position < -_count_in_s:
 			return 0
 		return int((track_position + _count_in_s) / (60.0 / current_song.bpm)) + 1
@@ -170,12 +175,58 @@ func play(players: Array[Player]):
 		add_child(part_player)
 		part_players[song_part] = part_player
 	
-	# Start every stream within the same mix step, so they play sample-aligned.
+	_start_streams()
+
+
+## Start every stream from its beginning within the same mix step, so they play sample-aligned.
+func _start_streams() -> void:
 	AudioServer.lock()
 	backing_player.play()
 	for part_player: AudioStreamPlayer in part_players.values():
 		part_player.play()
 	AudioServer.unlock()
+
+
+## Pause every stream, or let them go on, within the same mix step.
+func _pause_streams(is_paused: bool) -> void:
+	AudioServer.lock()
+	backing_player.stream_paused = is_paused
+	for part_player: AudioStreamPlayer in part_players.values():
+		part_player.stream_paused = is_paused
+	AudioServer.unlock()
+
+
+## Make the song being played stand still until [method resume].
+func pause() -> void:
+	if not playing:
+		return
+	_is_resuming = false
+	_resume_clicks.stop()
+	paused = true
+	_pause_streams(true)
+
+
+## Let a paused song go on after one bar of clicks that fall on its beats. A song paused during its first count-in
+## starts that over instead.
+func resume() -> void:
+	if not paused:
+		return
+	if song_position < 0:
+		paused = false
+		_max_song_position = -INF
+		_pause_streams(false)
+		_start_streams()
+		return
+	var beat := song_position / (60.0 / current_song.bpm)
+	_resume_after_s = (beat - ceilf(beat) + current_song.bpb) * 60.0 / current_song.bpm
+	_resume_clicks.stream = CountIn.make_clicks(current_song)
+	_resume_clicks.play()
+	_is_resuming = true
+
+
+## How long until the paused song goes on, in seconds, while it counts in.
+func _resume_in_s() -> float:
+	return _resume_after_s - _resume_clicks.get_playback_position() - AudioServer.get_time_since_last_mix()
 
 
 ## Stop the song where it is. Nothing is left playing or on screen, and [signal song_finished] isn't emitted.
@@ -185,7 +236,10 @@ func stop() -> void:
 	for part_player: AudioStreamPlayer in part_players.values():
 		part_player.stop()
 	paused = false
+	_pause_streams(false)
 	_remove_tracks()
+	_is_resuming = false
+	_resume_clicks.stop()
 
 
 ## Move the tracks of the current song into [param slots], one each, in player order.
@@ -225,22 +279,38 @@ func _ready() -> void:
 	
 	lane_input = LaneInput.new()
 	add_child(lane_input)
+	_resume_clicks = AudioStreamPlayer.new()
+	add_child(_resume_clicks)
 	# Presses are timed with the live position rather than the one from the last frame.
 	lane_input.lane_pressed.connect(func(device, lane):
-		for p: Player in _players_of(device): p.judge.press(lane, track_position))
+		for p: Player in _players_of(device): _press(p, lane))
 	lane_input.lane_released.connect(func(device, lane):
-		for p: Player in _players_of(device): p.judge.release(lane, track_position))
+		if not paused:
+			for p: Player in _players_of(device): p.judge.release(lane, track_position))
 
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint(): return
 	
+	if _is_resuming and (_resume_in_s() <= 0 or not _resume_clicks.playing):
+		_is_resuming = false
+		paused = false
+		_pause_streams(false)
 	if playing and not paused and backing_player.playing:
 		var position := track_position
 		for i in players.size():
 			players[i].judge.advance(position)
 			tracks[i].update(position)
 
+
+
+## [param player] pressed [param lane]. While the song stands still a press is ignored, unless it is early for a note
+## right after the count-in.
+func _press(player: Player, lane: int) -> void:
+	if not paused:
+		player.judge.press(lane, track_position)
+	elif _is_resuming and player.judge.can_hit(lane, track_position - _resume_in_s()):
+		player.judge.press(lane, track_position - _resume_in_s())
 
 
 ## A note of [param player]'s was judged: hit, or missed if [param is_missing], which also counts
@@ -270,7 +340,7 @@ func _fade_part(part: SongPart, gain: float) -> void:
 
 ## The players of the current song that play with [param device].
 func _players_of(device: int) -> Array[Player]:
-	if not playing or paused:
+	if not playing:
 		return []
 	return players.filter(func(p: Player): return p.accepts(device))
 
@@ -283,7 +353,7 @@ func _on_judge_wrong_note(_lane: int, _time_s: float) -> void:
 ## Called when any of the song's audio players finishes; the song ends when all of them have.
 func _on_player_finished() -> void:
 	# Players that end in the same mix step each get here; only the first of them ends the song.
-	if current_song == null:
+	if current_song == null or paused:
 		return
 	if backing_player.playing or part_players.values().any(func(p: AudioStreamPlayer): return p.playing):
 		return

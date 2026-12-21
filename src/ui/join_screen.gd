@@ -51,6 +51,12 @@ var _slots: Array = []
 ## The players the slots are for in the world, or empty where people join.
 var _band: Array[Player] = []
 
+## Whether the band must wait although everyone is Ready, such as while a menu lies over the screen.
+var is_held := false:
+	set(value):
+		is_held = value
+		_start_if_ready()
+
 ## Pads that disconnected while the screen was hidden, such as during a song. Their slots are
 ## removed when the screen opens again, unless they reconnect first.
 var _disconnected: Dictionary[int, bool] = {}
@@ -206,7 +212,7 @@ func _is_gone(slot: Slot) -> bool:
 
 func _start_if_ready() -> void:
 	var joined := _playing_slots()
-	if joined.is_empty() or not joined.all(func(slot): return slot.is_ready):
+	if is_held or joined.is_empty() or not joined.all(func(slot): return slot.is_ready):
 		return
 	var players: Array[Player] = []
 	for slot: Slot in joined:

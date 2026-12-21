@@ -11,7 +11,8 @@ extends Node3D
 ## any player picks a choice. The band stands still while it lasts, and doesn't travel.
 ##
 ## Any player can also start a [WorldPerformance] where the band stands, with the [code]perform[/code] action: the band
-## picks a song and parts, plays, and walks on. During a song the [WorldMenu] pauses it and can stop it.
+## picks a song and parts, plays, and walks on. A small hint names the button while they can. During a song the
+## [WorldMenu] pauses it and can stop it.
 ##
 ## Any player can open the [WorldMenu], except while the band travels or talks. The band stands still
 ## while it is open. Devices that no player has are ignored, with one exception: while every player's
@@ -41,6 +42,9 @@ signal performance_ended(song: Song, progress: float, is_finished: bool)
 
 var area: Node3D
 var band: Band
+
+## Names the button that starts a performance.
+var _perform_hint: Label
 
 ## Covers the screen while the band travels.
 var _fade: ColorRect
@@ -72,6 +76,13 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
+	_perform_hint = Label.new()
+	_perform_hint.text = "Play a song: Q / X"
+	_perform_hint.modulate.a = 0.7
+	_perform_hint.add_theme_constant_override("outline_size", 6)
+	_perform_hint.add_theme_color_override("font_outline_color", Color.BLACK)
+	_perform_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	layer.add_child(_perform_hint)
 	_fade = ColorRect.new()
 	_fade.color = Color(0, 0, 0, 0)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -89,6 +100,10 @@ func _ready() -> void:
 	if get_tree().current_scene == self:
 		band.spawn(Band.local_players())
 		left.connect(get_tree().quit)
+
+
+func _process(_delta: float) -> void:
+	_perform_hint.visible = _can_perform()
 
 
 func _physics_process(_delta: float) -> void:
@@ -156,6 +171,11 @@ func _is_in_band(device: int) -> bool:
 	return band.characters.any(func(c: BandCharacter): return c.player.accepts(device))
 
 
+## Whether the band can start a performance now.
+func _can_perform() -> bool:
+	return not (band.characters.is_empty() or is_talking or is_menu_open or _is_travelling or performance.is_active)
+
+
 ## Whether every player's device has disconnected. The keyboard never does.
 func _is_everyone_gone() -> bool:
 	return not band.characters.is_empty() and band.characters.all(func(c: BandCharacter):
@@ -179,11 +199,11 @@ func _hold_or_release_band() -> void:
 ## if a player's gamepad comes back meanwhile.
 func _open_menu(device: int) -> void:
 	_menu = WorldMenu.new(device, performance.is_playing)
-	performance.paused = true
+	performance.pause()
 	_hold_or_release_band()
 	_menu.continued.connect(func():
 		_close_menu()
-		performance.paused = false)
+		performance.resume())
 	_menu.stop_chosen.connect(func():
 		_close_menu()
 		performance.stop())

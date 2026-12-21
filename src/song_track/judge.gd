@@ -80,17 +80,29 @@ func advance(time_s: float) -> void:
 
 ## The player pressed [param lane] at [param time_s].
 func press(lane: int, time_s: float) -> void:
+	var note := _note_at(lane, time_s)
+	if note == null:
+		stats.record_wrong_note(time_s / _beat_duration, lane)
+		wrong_note.emit(lane, time_s)
+		return
+	_pending.erase(note)
+	var judgement := stats.record_hit(note, time_s - _time_of(note))
+	if note.duration > 0:
+		_held[lane] = note
+	note_hit.emit(note, judgement)
+
+
+## Whether pressing [param lane] at [param time_s] hits a note.
+func can_hit(lane: int, time_s: float) -> bool:
+	return _note_at(lane, time_s) != null
+
+
+## The note that pressing [param lane] at [param time_s] hits, or null.
+func _note_at(lane: int, time_s: float) -> NoteData:
 	for note: NoteData in _pending:
-		var offset_s := time_s - _time_of(note)
-		if note.track == lane and absf(offset_s) <= HIT_WINDOW_S:
-			_pending.erase(note)
-			var judgement := stats.record_hit(note, offset_s)
-			if note.duration > 0:
-				_held[lane] = note
-			note_hit.emit(note, judgement)
-			return
-	stats.record_wrong_note(time_s / _beat_duration, lane)
-	wrong_note.emit(lane, time_s)
+		if note.track == lane and absf(time_s - _time_of(note)) <= HIT_WINDOW_S:
+			return note
+	return null
 
 
 ## The player let go of [param lane] at [param time_s].
