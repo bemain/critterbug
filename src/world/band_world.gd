@@ -10,6 +10,9 @@ extends Node3D
 ## device, and the conversation shows in a [DialogueBalloon]. Any player's confirm moves it on and
 ## any player picks a choice. The band stands still while it lasts, and doesn't travel.
 ##
+## Any player can also start a [WorldPerformance] where the band stands, with the [code]perform[/code] action: the band
+## picks a song and parts, plays, and walks on. During a song the [WorldMenu] pauses it and can stop it.
+##
 ## Any player can open the [WorldMenu], except while the band travels or talks. The band stands still
 ## while it is open. Devices that no player has are ignored, with one exception: while every player's
 ## gamepad is disconnected, any device can open the menu and leave, also from a conversation, so
@@ -32,6 +35,10 @@ signal arrived(area: Node3D)
 ## Emitted when the band leaves the world from the [WorldMenu].
 signal left()
 
+## Emitted when the band is done playing [param song], having played [param progress] of it, from 0 to 1.
+## [param is_finished] is whether it played to the end rather than stopped.
+signal performance_ended(song: Song, progress: float, is_finished: bool)
+
 var area: Node3D
 var band: Band
 
@@ -44,6 +51,9 @@ var _balloon: DialogueBalloon
 ## Whether the band is in a conversation.
 var is_talking: bool:
 	get: return _balloon != null
+
+## Picks and plays the band's songs.
+var performance: WorldPerformance
 
 ## The gamepads that have disconnected and not come back.
 var _disconnected: Dictionary[int, bool] = {}
@@ -69,6 +79,12 @@ func _ready() -> void:
 	layer.add_child(_fade)
 	band = Band.new()
 	add_child(band)
+	performance = WorldPerformance.new()
+	add_child(performance)
+	performance.cancelled.connect(_hold_or_release_band)
+	performance.ended.connect(func(song: Song, progress: float, is_finished: bool):
+		_hold_or_release_band()
+		performance_ended.emit(song, progress, is_finished))
 	_load_area(FIRST_AREA)
 	if get_tree().current_scene == self:
 		band.spawn(Band.local_players())
@@ -79,8 +95,8 @@ func _physics_process(_delta: float) -> void:
 	if _is_travelling or band.characters.is_empty():
 		return
 	for critter in _critters():
-		critter.show_prompt(not is_talking and not is_menu_open and band.characters.any(critter.can_talk_to))
-	if is_talking or is_menu_open:
+		critter.show_prompt(not is_talking and not is_menu_open and not performance.is_active and band.characters.any(critter.can_talk_to))
+	if is_talking or is_menu_open or performance.is_active:
 		return
 	for exit: AreaExit in get_tree().get_nodes_in_group("area_exits"):
 		if area.is_ancestor_of(exit) and exit.holds(band.characters):
@@ -99,7 +115,7 @@ func _input(event: InputEvent) -> void:
 	var device := LaneInput.device_of(event)
 	var is_press := event is InputEventKey or event is InputEventJoypadButton
 	if is_press and not is_menu_open and not _is_travelling and event.is_action_pressed("world_menu") \
-			and (_is_everyone_gone() or _is_in_band(device) and not is_talking):
+			and (_is_everyone_gone() or _is_in_band(device) and not is_talking and not performance.is_picking):
 		get_viewport().set_input_as_handled()
 		_open_menu(device)
 		return
@@ -109,7 +125,19 @@ func _input(event: InputEvent) -> void:
 		if is_menu_open or not _is_in_band(device):
 			get_viewport().set_input_as_handled()
 		return
-	if is_menu_open or _is_travelling or not is_press:
+	if performance.is_picking:
+		# The song list takes input from every device, like the balloon.
+		if is_menu_open or not _is_in_band(device):
+			get_viewport().set_input_as_handled()
+		elif is_press and event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			performance.cancel()
+		return
+	if is_menu_open or _is_travelling or performance.is_active or not is_press:
+		return
+	if event.is_action_pressed("perform") and _is_in_band(device):
+		get_viewport().set_input_as_handled()
+		_perform()
 		return
 	if not event.is_action_pressed("ui_accept"):
 		return
@@ -141,22 +169,40 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 		_disconnected[device] = true
 
 
-## Let the band walk, unless it talks, travels or has the menu open.
+## Let the band walk, unless it talks, travels, performs or has the menu open.
 func _hold_or_release_band() -> void:
+	band.is_performing = performance.is_active
 	band.set_physics_process(not (is_talking or is_menu_open or _is_travelling))
 
 
 ## Open the menu for [param device]; the band stands still until it closes. That device keeps it, also
 ## if a player's gamepad comes back meanwhile.
 func _open_menu(device: int) -> void:
-	_menu = WorldMenu.new(device)
+	_menu = WorldMenu.new(device, performance.is_playing)
+	performance.paused = true
 	_hold_or_release_band()
 	_menu.continued.connect(func():
-		_menu.queue_free()
-		_menu = null
-		_hold_or_release_band())
+		_close_menu()
+		performance.paused = false)
+	_menu.stop_chosen.connect(func():
+		_close_menu()
+		performance.stop())
 	_menu.leave_chosen.connect(left.emit)
 	add_child(_menu)
+
+
+func _close_menu() -> void:
+	_menu.queue_free()
+	_menu = null
+	_hold_or_release_band()
+
+
+## Let the band pick a song and play it where it stands.
+func _perform() -> void:
+	var players: Array[Player] = []
+	players.assign(band.characters.map(func(c: BandCharacter): return c.player))
+	performance.start(players)
+	_hold_or_release_band()
 
 
 ## The critters in the current area.

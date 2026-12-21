@@ -2,6 +2,10 @@ class_name JoinScreen extends Control
 ## Lets each person join the band with their own device and get ready. For a song, each also picks a
 ## part and a difficulty; for Story there is no song, so there is nothing to pick.
 ##
+## In the world the band already exists, so [method open_for_band] shows a slot for each of its players instead: nobody
+## joins or leaves, each picks a part, and the difficulty is Auto. A player's slot is out while their gamepad is
+## disconnected.
+##
 ## A device that hasn't joined joins by pressing confirm or a lane key or button, in the next free
 ## slot. A joined player changes only their own slot, with their own device: up and down choose a
 ## field, left and right change it, confirm toggles Ready, and cancel un-readies and then leaves.
@@ -43,6 +47,9 @@ var song: Song
 
 ## The slot at each position, or null where no one has joined.
 var _slots: Array = []
+
+## The players the slots are for in the world, or empty where people join.
+var _band: Array[Player] = []
 
 ## Pads that disconnected while the screen was hidden, such as during a song. Their slots are
 ## removed when the screen opens again, unless they reconnect first.
@@ -96,6 +103,25 @@ func open(song: Song) -> void:
 	show()
 
 
+## Show the screen for [param song] with a slot for each of [param band], who keep the parts they had last time.
+func open_for_band(song: Song, band: Array[Player]) -> void:
+	if _band != band:
+		_band = band
+		_slots.fill(null)
+		for player in band:
+			var slot := Slot.new(player.devices[0])
+			slot.part_index = (player.number - 1) % song.parts.size()
+			slot.difficulty_index = DIFFICULTIES.find(null)
+			_slots[player.number - 1] = slot
+	self.song = song
+	for slot in _slots:
+		if slot != null:
+			slot.is_ready = false
+			slot.part_index = mini(slot.part_index, song.parts.size() - 1)
+	_refresh()
+	show()
+
+
 ## Remove everyone who joined.
 func clear() -> void:
 	_slots.fill(null)
@@ -108,10 +134,14 @@ func _input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventKey or event is InputEventJoypadButton) or not event.is_pressed() or event.is_echo():
 		return
+	if not _band.is_empty() and _playing_slots().is_empty():
+		return  # Every gamepad is gone, so leave the press to the world, whose menu then opens for any device.
 	get_viewport().set_input_as_handled()
 	var device := LaneInput.device_of(event)
 	var index := _slot_of(device)
 	if index == -1:
+		if not _band.is_empty():
+			return
 		if event.is_action("ui_cancel"):
 			back_pressed.emit()
 		elif event.is_action("ui_accept") or _is_lane(event):
@@ -122,6 +152,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_action("ui_cancel"):
 		if slot.is_ready:
 			slot.is_ready = false
+		elif not _band.is_empty():
+			back_pressed.emit()
+			return
 		else:
 			_slots[index] = null
 	elif event.is_action("ui_accept"):
@@ -129,7 +162,8 @@ func _input(event: InputEvent) -> void:
 	elif slot.is_ready or song == null:
 		pass  # A Ready player's choices stay as they are until they un-ready, and Story has none.
 	elif event.is_action("ui_up") or event.is_action("ui_down"):
-		slot.field = Field.DIFFICULTY if slot.field == Field.PART else Field.PART
+		if _band.is_empty():
+			slot.field = Field.DIFFICULTY if slot.field == Field.PART else Field.PART
 	elif event.is_action("ui_left") or event.is_action("ui_right"):
 		var step := -1 if event.is_action("ui_left") else 1
 		if slot.field == Field.PART:
@@ -160,8 +194,18 @@ func _join(device: int) -> void:
 		_slots[free] = Slot.new(device)
 
 
+## The slots of everyone who will play: those who joined, without the band's players whose gamepad is gone.
+func _playing_slots() -> Array:
+	return _slots.filter(func(slot): return slot != null and not _is_gone(slot))
+
+
+## Whether [param slot] is a band player's whose gamepad is disconnected.
+func _is_gone(slot: Slot) -> bool:
+	return not _band.is_empty() and _disconnected.has(slot.device)
+
+
 func _start_if_ready() -> void:
-	var joined := _slots.filter(func(slot): return slot != null)
+	var joined := _playing_slots()
 	if joined.is_empty() or not joined.all(func(slot): return slot.is_ready):
 		return
 	var players: Array[Player] = []
@@ -179,13 +223,16 @@ func _start_if_ready() -> void:
 
 
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or not _band.is_empty():
 		# A pad that goes away mid-song keeps its player, whose notes then miss until it comes back.
 		# If it is still gone when the screen opens again, its slot is removed then.
 		if connected:
 			_disconnected.erase(device)
 		else:
 			_disconnected[device] = true
+		if is_visible_in_tree():
+			_refresh()
+			_start_if_ready()
 		return
 	var index := _slot_of(device)
 	if not connected and index != -1:
@@ -198,9 +245,11 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 func _refresh() -> void:
 	if _title == null:
 		return
-	_title.text = "%s\nPress a button on your keyboard or gamepad to join" % (song.title if song else "Story")
+	var hint := "Press a button on your keyboard or gamepad to join" if _band.is_empty() else "Pick your parts"
+	_title.text = "%s\n%s" % [song.title if song else "Story", hint]
 	for i in MAX_PLAYERS:
 		var slot: Slot = _slots[i]
+		_slot_labels[i].visible = _band.is_empty() or slot != null
 		if slot == null:
 			_slot_labels[i].text = "P%d\n\nPress to join" % (i + 1)
 			continue
@@ -213,9 +262,10 @@ func _refresh() -> void:
 			var level = DIFFICULTIES[slot.difficulty_index]
 			var difficulty: String = "Auto" if level == null else Difficulty.Level.keys()[level].capitalize()
 			lines.append(_field_text(song.parts[slot.part_index].name.capitalize(), slot, Field.PART))
-			lines.append(_field_text(difficulty, slot, Field.DIFFICULTY))
+			if _band.is_empty():
+				lines.append(_field_text(difficulty, slot, Field.DIFFICULTY))
 			lines.append("")
-		lines.append("READY" if slot.is_ready else "Not ready")
+		lines.append("Disconnected" if _is_gone(slot) else "READY" if slot.is_ready else "Not ready")
 		_slot_labels[i].text = "\n".join(lines)
 
 

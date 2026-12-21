@@ -7,7 +7,7 @@ class_name SongManager extends Node2D
 ## and fades a part's audio while its players miss.
 ## TODO: This script should also handle syncing between players when implementing multiplayer
 
-## Emitted when a [param song] has finished playing.
+## Emitted when a [param song] has played to its end, but not when it is stopped with [method stop].
 signal song_finished(song: Song)
 
 ## How long a part's audio takes to fade out after a miss, or back in after a hit, in seconds.
@@ -20,6 +20,9 @@ const TRACK_WIDTH := 340.0
 ## Where a track's origin sits: across, relative to its middle at full size; down, from the top of
 ## the layout. Its top starts above the screen, so notes come in from off screen.
 const TRACK_ORIGIN := Vector2(-28, -27)
+
+## Whether the tracks show each player's score and combo. Story hides them.
+var shows_score := true
 
 ## The tracks of the current song, one per player, in the order of [member players].
 var tracks: Array[PartTrack] = []
@@ -61,10 +64,26 @@ var lane_input: LaneInput
 var playing: bool:
 	get: return current_song != null
 
+## Whether the song being played is paused: its audio, notes and judging stand still, and presses are ignored.
+var paused := false:
+	set(value):
+		paused = value
+		AudioServer.lock()
+		backing_player.stream_paused = value
+		for part_player: AudioStreamPlayer in part_players.values():
+			part_player.stream_paused = value
+		AudioServer.unlock()
+
+## How much of the [member current_song] has been played, from 0 to 1.
+var progress: float:
+	get: return clampf(song_position / _song_length_s, 0.0, 1.0) if playing else 0.0
+
 ## The current position in the [member current_song], in seconds. It is negative during the count-in.
 ## It never decreases within a song, although the audio clock it follows can briefly read backwards.
 var song_position: float:
 	get:
+		if paused:
+			return _max_song_position
 		var audio_position := backing_player.get_playback_position() + AudioServer.get_time_since_last_mix() - _count_in_s
 		_max_song_position = maxf(_max_song_position, audio_position)
 		return _max_song_position
@@ -74,6 +93,9 @@ var _max_song_position: float = -INF
 
 ## How long the [member current_song]'s count-in lasts, in seconds.
 var _count_in_s: float = 0.0
+
+## How long the [member current_song] lasts after its count-in, in seconds.
+var _song_length_s: float = 0.0
 
 ## The beat of the count-in that the player is hearing, from 1 to the song's beats per bar, or 0
 ## outside the count-in.
@@ -102,6 +124,7 @@ func play(players: Array[Player]):
 		track.load_song(p.part)
 		if p.number == 0:
 			p.number = i + 1
+		track.shows_score = shows_score
 		track.show_player(p, p.number)
 		tracks.append(track)
 		p.start(track.beats * track.beat_duration)
@@ -136,7 +159,9 @@ func play(players: Array[Player]):
 	var clicks := CountIn.make_clicks(song)
 	var silence := CountIn.make_silence(song)
 	_count_in_s = clicks.get_length()
-	backing_player.stream = _after_count_in(clicks, load(song.audio_path))
+	var backing: AudioStream = load(song.audio_path)
+	_song_length_s = backing.get_length()
+	backing_player.stream = _after_count_in(clicks, backing)
 	for song_part: SongPart in song.parts:
 		var part_player := AudioStreamPlayer.new()
 		part_player.playback_type = backing_player.playback_type
@@ -151,6 +176,22 @@ func play(players: Array[Player]):
 	for part_player: AudioStreamPlayer in part_players.values():
 		part_player.play()
 	AudioServer.unlock()
+
+
+## Stop the song where it is. Nothing is left playing or on screen, and [signal song_finished] isn't emitted.
+func stop() -> void:
+	current_song = null
+	backing_player.stop()
+	for part_player: AudioStreamPlayer in part_players.values():
+		part_player.stop()
+	paused = false
+	_remove_tracks()
+
+
+## Move the tracks of the current song into [param slots], one each, in player order.
+func place_tracks(slots: Array[Rect2]) -> void:
+	for i in tracks.size():
+		tracks[i].fit_into(slots[i])
 
 
 ## [param stream] preceded by [param count_in], with no crossfade between them.
@@ -194,7 +235,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint(): return
 	
-	if backing_player.playing:
+	if playing and not paused and backing_player.playing:
 		var position := track_position
 		for i in players.size():
 			players[i].judge.advance(position)
@@ -229,7 +270,7 @@ func _fade_part(part: SongPart, gain: float) -> void:
 
 ## The players of the current song that play with [param device].
 func _players_of(device: int) -> Array[Player]:
-	if not playing:
+	if not playing or paused:
 		return []
 	return players.filter(func(p: Player): return p.accepts(device))
 

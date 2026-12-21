@@ -7,6 +7,9 @@ class_name Band extends Node3D
 ## the part of a step that would make it wider or deeper than that is dropped, so a player stops
 ## at the edge and can still walk along it or back. That holds between every two players, whether
 ## they walk or stand still.
+##
+## While the band performs it stands still, and the camera keeps its angle but shows the band higher up, clear of the
+## note tracks along the bottom of the screen.
 
 ## The camera's pitch, looking down, in degrees. It is low, so the giant grass reads as a forest.
 const CAMERA_PITCH := 26.0
@@ -27,11 +30,17 @@ const BASE_FOV := 45.0
 ## How quickly the camera follows the band, per second.
 const CAMERA_FOLLOW := 5.0
 
+## How far up the screen the band stands while it performs, as a fraction of the screen's height.
+const PERFORM_LIFT := 0.22
+
 ## How far apart the characters stand when they appear, in units.
 const SPAWN_SPACING := 0.8
 
 var characters: Array[BandCharacter] = []
 var camera: Camera3D
+
+## Whether the band is performing.
+var is_performing := false
 
 
 func _ready() -> void:
@@ -99,6 +108,14 @@ func _height() -> float:
 func _physics_process(delta: float) -> void:
 	if characters.is_empty():
 		return
+	if not is_performing:
+		_walk(delta)
+	_fit_view()
+	_frame(clampf(CAMERA_FOLLOW * delta, 0.0, 1.0))
+
+
+## Move every character the way their player pushes, within the band's limits.
+func _walk(delta: float) -> void:
 	for character in characters:
 		character.read_input()
 		var before := character.global_position
@@ -108,8 +125,6 @@ func _physics_process(delta: float) -> void:
 		# Sliding along a wall can bring back the part of a step that _hold_in_frame dropped.
 		if excess.x > was.x or excess.y > was.y:
 			character.global_position = before
-	_fit_view()
-	_frame(clampf(CAMERA_FOLLOW * delta, 0.0, 1.0))
 
 
 ## [param character]'s wanted velocity, without the part that would take it further than twice
@@ -163,3 +178,5 @@ func _frame(weight: float) -> void:
 	var pitch := deg_to_rad(CAMERA_PITCH)
 	var target := middle + Vector3(0, sin(pitch), cos(pitch)) * distance
 	camera.global_position = camera.global_position.lerp(target, weight)
+	var view_height := 2 * distance * tan(deg_to_rad(BASE_FOV) / 2)
+	camera.v_offset = lerpf(camera.v_offset, -PERFORM_LIFT * view_height if is_performing else 0.0, weight)
