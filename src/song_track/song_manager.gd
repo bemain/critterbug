@@ -15,11 +15,8 @@ const MUTE_FADE_S := 0.05
 
 const _PART_TRACK: PackedScene = preload("res://src/song_track/PartTrack.tscn")
 
-## How wide a track is drawn at full size, including its hit marker, in pixels.
-const TRACK_WIDTH := 340.0
-## Where a track's origin sits: across, relative to its middle at full size; down, from the top of
-## the layout. Its top starts above the screen, so notes come in from off screen.
-const TRACK_ORIGIN := Vector2(-28, -27)
+## How far down the tracks start from the top of the layout, in pixels.
+const TRACK_TOP := 8.0
 
 ## Whether the tracks show each player's score and combo. Story hides them.
 var shows_score := true
@@ -263,9 +260,9 @@ func _after_count_in(count_in: AudioStream, stream: AudioStream) -> AudioStreamP
 ## shrink it if they wouldn't fit at full size.
 func _place(track: PartTrack, index: int, count: int) -> void:
 	var slot_width: float = ProjectSettings.get_setting("display/window/size/viewport_width") / float(count)
-	var scale := minf(1.0, slot_width / TRACK_WIDTH)
+	var scale := minf(1.0, slot_width / PartTrack.BOUNDS.size.x)
 	track.scale = Vector2(scale, scale)
-	track.position = Vector2(slot_width * (index + 0.5) + TRACK_ORIGIN.x * scale, TRACK_ORIGIN.y)
+	track.position = Vector2(slot_width * (index + 0.5), TRACK_TOP)
 
 
 func _remove_tracks() -> void:

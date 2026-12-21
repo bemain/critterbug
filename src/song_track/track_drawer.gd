@@ -1,43 +1,27 @@
 @tool
 extends Node2D
-## Updates the visuals of the [PartTrack] to follow the [member path].
+## Draws the still parts of a [PartTrack]: its backing, its lanes and its hit marker.
 
-@export var resolution: int = 10:
-	set(value):
-		resolution = value
-		update_lines()
-@export_range(0,1) var hit_marker_position: float = 0.8:
-	set(value):
-		hit_marker_position = value
-		update_lines()
-@export var width:float = 64:
-	set(value):
-		width = value
-		update_lines()
+## How wide the lines between the lanes are at the hit marker, in lanes.
+const LINE_WIDTH := 0.05
+const EDGE_COLOR := Color(1, 1, 1, 0.45)
+const DIVIDER_COLOR := Color(1, 1, 1, 0.22)
 
-@onready var track: Node = $"../"
-@onready var path: Path2D = $"../Path2D"
-@onready var vert_lines: Array[Node] = $Dividers.get_children()
-@onready var hit_marker: Node = $HitMarker
-
-func _ready():
-	path.curve.connect("changed", update_lines)
+## How far the hit marker reaches from the middle, in lanes.
+const MARKER_REACH := 2.1
+const MARKER_COLOR := Color(1, 1, 1, 0.9)
+const MARKER_WIDTH := 4.0
+## The dark line behind the hit marker, which keeps it readable over a bright picture.
+const MARKER_RIM_COLOR := Color(0.03, 0.07, 0.08, 0.3)
+const MARKER_RIM_WIDTH := 10.0
 
 
-## Update the vertical lines and the hit marker to match the [member path].
-func update_lines() -> void:
-	if not track: return
-	
-	for line_index in range(vert_lines.size()):
-		var new_points = []
-		for i in range(resolution):
-			var t = float(i) / (resolution-1)
-			var point_on_path = path.curve.sample_baked_with_rotation(t * path.curve.get_baked_length())
-			new_points.append(point_on_path.get_origin() + (-(2*width) + line_index * width)*point_on_path.y)
-		vert_lines[line_index].set_points(PackedVector2Array(new_points))
-	
-	var hit_marker_path_point = path.curve.sample_baked_with_rotation(hit_marker_position * path.curve.get_baked_length())
-	hit_marker.set_points(PackedVector2Array([
-		hit_marker_path_point.get_origin() + width * 3 * hit_marker_path_point.y,
-		hit_marker_path_point.get_origin() - width * 3 * hit_marker_path_point.y
-	]))
+func _draw() -> void:
+	PartTrack.draw_strip(self, -2, 2, PartTrack.NEAR_END, 1, PartTrack.BACKING_COLOR)
+	for lane_edge in range(-2, 3):
+		var color := EDGE_COLOR if absi(lane_edge) == 2 else DIVIDER_COLOR
+		PartTrack.draw_strip(self, lane_edge - LINE_WIDTH / 2, lane_edge + LINE_WIDTH / 2, PartTrack.NEAR_END, 1, color)
+	var left := PartTrack.point_at(0, -MARKER_REACH)
+	var right := PartTrack.point_at(0, MARKER_REACH)
+	draw_line(left, right, MARKER_RIM_COLOR, MARKER_RIM_WIDTH, true)
+	draw_line(left, right, MARKER_COLOR, MARKER_WIDTH, true)
