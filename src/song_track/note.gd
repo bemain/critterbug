@@ -19,6 +19,8 @@ var track: PartTrack
 
 ## How many beats a note stays after its end, so its miss can be seen.
 const BEATS_SHOWN_AFTER := 1.0
+## Where a note that wasn't hit stops, as in [method PartTrack.point_at], so it fades out above the track's label.
+const HEAD_END := -0.06
 
 ## The textures used for the note, depending on which track it is on.
 const textures: Array = [
@@ -74,8 +76,9 @@ func update(song_position: float) -> void:
 	## when the note has passed the hit marker.
 	var beats_from_hit = (song_position - seconds) / track.beat_duration
 	var ahead: float = -beats_from_hit / track.beats
-	head.position = PartTrack.point_at(ahead, lane)
-	head.scale = Vector2.ONE * PartTrack.size_at(ahead)
+	var head_ahead := maxf(ahead, HEAD_END)
+	head.position = PartTrack.point_at(head_ahead, lane)
+	head.scale = Vector2.ONE * PartTrack.size_at(head_ahead)
 	head.modulate.a = smoothstep(1.0, 0.8, ahead)
 	
 	if note.duration > 0:
