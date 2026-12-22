@@ -3,7 +3,7 @@ class_name SongListener extends Node3D
 ##
 ## It remembers what it heard as [Story] flags. A [Critter] with one as a child lets its dialogue file ask it directly:
 ## [codeblock]
-## if new_song() == "in_treble" and last_progress() == 1
+## if new_song() == "in_treble" and last_finished()
 ##     Snail: You played it, all the way to the end!
 ## elif new_song() == "in_treble"
 ##     Snail: You stopped! It was just getting good.
@@ -40,6 +40,7 @@ func hear(song: Song, progress: float, is_finished: bool) -> void:
 		return  # Stopped in the count-in, before there was anything to hear.
 	Story.set_flag(memory_name + "_last_song", song.name)
 	Story.set_flag(memory_name + "_last_progress", progress)
+	Story.set_flag(memory_name + "_last_finished", is_finished)
 	Story.set_flag(memory_name + "_answered", false)
 	if is_finished:
 		Story.set_flag(memory_name + "_heard_" + song.name)
@@ -74,3 +75,8 @@ func mark_answered() -> void:
 ## How much of [method last_song] the band played, from 0 to 1.
 func last_progress() -> float:
 	return float(Story.flag(memory_name + "_last_progress"))
+
+
+## Whether the band played [method last_song] to the end, rather than stopping it.
+func last_finished() -> bool:
+	return Story.flag(memory_name + "_last_finished") == true
