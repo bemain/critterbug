@@ -11,42 +11,38 @@ var part: SongPart
 var song: Song:
 	get: return part.song
 
-## The length of the entire track, in pixels.
-var length: float = 500:
-	get: return path.curve.get_baked_length()
-
-## The length of the part of the track above the hit marker, i.e. the part where notes are "active".
-var active_length: float:
-	get: return length * hit_marker_position
-
-## The width of the track, in pixels.
-##
-## Note that this is measured along the track, meaning that the bounding box for the track might be 
-## much wider, since the track is not necessarily straight.
-var width: float:
-	get: return $Visuals.width
-
 ## The scene of a [NoteNode]. PartTrack.tscn sets it, so it is loaded with the track and stays
 ## loaded. A script can't preload it: the scene uses note.gd, which refers to this script.
 @export var note_scene: PackedScene
 
 ## The number of beats shown on the track, above the hit marker.
 @export var beats: int = 4
-## The number of pixels each note moves per beat.
-var beat_length: float:
-	get: return active_length / beats
 ## The duration of each beat, in seconds.
 var beat_duration: float:
 	get: return 60.0/song.bpm
 
+## How wide a lane is at the hit marker, in pixels.
+const LANE_WIDTH := 48.0
+## How far down the hit marker is from the far end of the track, in pixels.
+const MARKER_Y := 380.0
+## How large things are at the far end of the track, where notes come in, compared to at the hit marker.
+const FAR_SIZE := 0.5
+## How far past the hit marker the track goes, counted as in [method point_at].
+const NEAR_END := -0.1
+
 ## Where the label under the track goes, and how wide it is, in pixels.
-const LABEL_POSITION := Vector2(-80, 490)
+const LABEL_POSITION := Vector2(-100, 466)
 const LABEL_WIDTH := 200.0
 
-## What the track covers around its origin, from its top to its one-line label, including the hit marker, in pixels.
-const BOUNDS := Rect2(-120, -40, 300, 560)
-## The colour behind the track when it lies over a picture.
-const BACKING_COLOR := Color(0.03, 0.07, 0.08, 0.6)
+## What the track covers around its origin, the middle of its far end, down to its one-line label, in pixels.
+const BOUNDS := Rect2(-110, 0, 220, 492)
+
+## The colour behind the track, which keeps the notes readable over a picture.
+const BACKING_COLOR := Color(0.03, 0.07, 0.08, 0.35)
+const BEAT_COLOR := Color(1, 1, 1, 0.3)
+
+## How many pieces a strip along the track is drawn in, so it can fade.
+const STRIP_PIECES := 16
 
 ## The most recent position in the song reported.
 var last_position: float = -INF
@@ -63,17 +59,8 @@ var shows_score := true
 ## Shows who plays this track, with their score and combo.
 var _label: Label
 
-## The dark shape behind the track, if it has one.
-var _backing: Polygon2D
-
 ## The node showing each note on the track.
 var _nodes: Dictionary[NoteData, NoteNode] = {}
-
-@onready var path: Path2D = $Path2D
-
-## How much of the track is above the hit marker, as a fraction
-var hit_marker_position: float:
-	get: return $Visuals.hit_marker_position
 
 
 func _ready() -> void:
@@ -101,6 +88,36 @@ func _process(_delta: float) -> void:
 	_label.text = "P%d  %s\nScore: %d\nCombo: %d  x%d" % [player_number, part.name.capitalize(), stats.score, stats.combo, Scoring.multiplier(stats.combo)]
 
 
+## How large things are [param ahead] of the hit marker, compared to at it. The track lies in perspective: [param ahead]
+## is 0 at the hit marker and 1 where notes come in, and it goes evenly with time.
+static func size_at(ahead: float) -> float:
+	return 1 / (1 + (1 / FAR_SIZE - 1) * ahead)
+
+
+## The point [param ahead] of the hit marker, as in [method size_at], and [param lanes] to the right of the middle.
+static func point_at(ahead: float, lanes: float) -> Vector2:
+	var size := size_at(ahead)
+	return Vector2(lanes * LANE_WIDTH * size, MARKER_Y * (size - FAR_SIZE) / (1 - FAR_SIZE))
+
+
+## How visible the track is [param ahead] of the hit marker, from 0 to 1. It fades out towards its far end.
+static func fade_at(ahead: float) -> float:
+	return smoothstep(1.0, 0.6, ahead)
+
+
+## Draw a strip along the track on [param canvas], between two places across it, in lanes to the right of the middle,
+## and between two places along it, as in [method point_at].
+static func draw_strip(canvas: CanvasItem, left: float, right: float, near: float, far: float, color: Color) -> void:
+	for i in STRIP_PIECES:
+		var from := lerpf(near, far, float(i) / STRIP_PIECES)
+		var to := lerpf(near, far, float(i + 1) / STRIP_PIECES)
+		var from_color := Color(color, color.a * fade_at(from))
+		var to_color := Color(color, color.a * fade_at(to))
+		canvas.draw_primitive(
+				[point_at(from, left), point_at(from, right), point_at(to, right), point_at(to, left)],
+				[from_color, from_color, to_color, to_color], [])
+
+
 ## Reset the track to show [param part].
 func load_song(part: SongPart):
 	last_position = -INF
@@ -116,21 +133,10 @@ func show_player(player: Player, number: int) -> void:
 	player_number = number
 
 
-## Shrink and move the whole track, with its label, into [param slot], in the parent's pixels, on a dark backing that
-## keeps the notes readable over a picture.
+## Size and move the whole track, with its label, to fill [param slot], in the parent's pixels.
 func fit_into(slot: Rect2) -> void:
 	scale = Vector2.ONE * minf(slot.size.x / BOUNDS.size.x, slot.size.y / BOUNDS.size.y)
 	position = slot.position + (slot.size - BOUNDS.size * scale) / 2 - BOUNDS.position * scale
-	if _backing == null:
-		_backing = Polygon2D.new()
-		_backing.color = BACKING_COLOR
-		var edges := $Visuals/Dividers.get_children()
-		var right: PackedVector2Array = edges[0].points
-		var left: PackedVector2Array = edges[-1].points
-		left.reverse()
-		_backing.polygon = right + left
-		add_child(_backing)
-		move_child(_backing, 0)
 
 
 ## Show [param note], which has just come into play.
@@ -171,12 +177,9 @@ func update(song_position: float) -> void:
 	# Update beat lines
 	for i: int in range(beats):
 		var line: Line2D = $Beats.get_child(i)
-		var t = fposmod((song_position / beat_duration + i) / beats, 1)
-		var path_point = path.curve.sample_baked_with_rotation(hit_marker_position * t * path.curve.get_baked_length())
-		line.set_points(PackedVector2Array([
-			path_point.get_origin() + width * 2 * path_point.y,
-			path_point.get_origin() - width * 2 * path_point.y,
-		]))
+		var ahead := 1 - fposmod((song_position / beat_duration + i) / beats, 1)
+		line.points = [point_at(ahead, -2), point_at(ahead, 2)]
+		line.default_color = Color(BEAT_COLOR, BEAT_COLOR.a * fade_at(ahead))
 	
 	# Update notes
 	for note: NoteNode in $Notes.get_children():

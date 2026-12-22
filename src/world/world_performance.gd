@@ -19,7 +19,7 @@ const _SONG_LIST: PackedScene = preload("res://src/ui/SongSelectionMenu.tscn")
 const PICKING_SHADE := Color(0.03, 0.07, 0.08, 0.6)
 
 ## How much of the screen's height the tracks cover, from the bottom. The band stands above that.
-const TRACKS_HEIGHT := 0.5
+const TRACKS_HEIGHT := 0.54
 ## The room beside and between the tracks, in pixels.
 const TRACKS_MARGIN := 12.0
 

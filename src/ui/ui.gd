@@ -6,7 +6,7 @@ signal story_started(players: Array[Player])
 
 @onready var song_manager: SongManager = $"../SongManager"
 
-## Shows the band combo during a song with two or more players.
+## Shows the band combo during a song with two or more players, below the tracks.
 var _band_combo: Label
 
 ## Where the players join: for a song, after it is chosen, or for Story.
@@ -27,9 +27,10 @@ func _ready() -> void:
 	$SettingsMenu.hide()
 	$MainMenu.show()
 	_band_combo = Label.new()
-	_band_combo.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_band_combo.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_band_combo.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_band_combo.offset_top = 16
+	_band_combo.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_band_combo.offset_bottom = -16
 	_band_combo.add_theme_font_size_override("font_size", 24)
 	_band_combo.hide()
 	add_child(_band_combo)
