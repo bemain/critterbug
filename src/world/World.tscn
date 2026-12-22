@@ -9,6 +9,7 @@
 [ext_resource type="Material" path="res://src/world/ground/painted_ground.tres" id="ground_material_r"]
 [ext_resource type="PackedScene" path="res://src/world/Critter.tscn" id="critter_r"]
 [ext_resource type="Resource" path="res://dialogue/snail.dialogue" id="snail_dialogue_r"]
+[ext_resource type="Script" path="res://src/world/song_listener.gd" id="song_listener_r"]
 
 [ext_resource type="Script" path="res://src/world/props/painted_props.gd" id="props_r"]
 [ext_resource type="Script" path="res://src/world/props/prop_spot.gd" id="prop_spot_r"]
@@ -1383,6 +1384,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 38)
 [node name="Snail" parent="." instance=ExtResource("critter_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4)
 dialogue = ExtResource("snail_dialogue_r")
+
+[node name="SongListener" type="Node3D" parent="Snail"]
+script = ExtResource("song_listener_r")
+memory_name = "snail"
 
 [node name="PaintedLight" type="Node" parent="."]
 script = ExtResource("painted_light")

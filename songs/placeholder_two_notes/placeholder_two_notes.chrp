@@ -1,0 +1,75 @@
+title: Two Notes (placeholder)
+artist: Nobody
+bpm: 100
+bpb: 4
+audio:
+    _: ./other.ogg
+    drums: ./drums.ogg
+    bass: ./bass.ogg
+
+[drums]
+0
+    0
+0
+    0
+0
+    0
+0
+    0
+0
+    0
+0
+    0
+0
+    0
+0
+    0
+0
+    0
+0
+    0
+0
+    0
+0
+    0
+0
+    0
+0
+    0
+0
+    0
+0
+    0
+[bass]
+0
+-
+0
+-
+        0
+        -
+        0
+        -
+0
+-
+0
+-
+        0
+        -
+        0
+        -
+0
+-
+0
+-
+        0
+        -
+        0
+        -
+0
+-
+0
+-
+        0
+        -
+        0
+        -
