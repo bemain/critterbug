@@ -49,7 +49,7 @@ func _init(player: Player) -> void:
 
 
 ## Read the player's device into [member wanted_velocity]; see [method MoveInput.vector] for [param is_playing].
-func read_input(is_playing := false) -> void:
+func read_input(is_playing: bool) -> void:
 	var push := Vector2.ZERO
 	for device: int in player.devices:
 		push += MoveInput.vector(device, is_playing)

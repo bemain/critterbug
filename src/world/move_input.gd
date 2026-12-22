@@ -11,9 +11,10 @@ const DEADZONE := 0.2
 ## Which way [param device] is pushed, on the ground plane: x is right, y is towards the camera
 ## (back). Its length is at most 1. While [param is_playing], gamepad buttons don't count.
 static func vector(device: int, is_playing := false) -> Vector2:
-	var strength := func(action: StringName) -> float:
-		return LaneInput.action_strength(device, action, [], is_playing)
-	var push := Vector2(strength.call("move_right") - strength.call("move_left"), strength.call("move_back") - strength.call("move_forward"))
+	var push := Vector2(
+		LaneInput.action_strength(device, "move_right", [], is_playing) - LaneInput.action_strength(device, "move_left", [], is_playing),
+		LaneInput.action_strength(device, "move_back", [], is_playing) - LaneInput.action_strength(device, "move_forward", [], is_playing),
+	)
 	if push.length() < DEADZONE:
 		return Vector2.ZERO
 	return push.limit_length(1.0)

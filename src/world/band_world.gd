@@ -127,7 +127,8 @@ func _process(_delta: float) -> void:
 	_perform_hint.visible = _can_perform()
 	_free_play.is_listening = _can_perform()
 	# A song starts from the part picker without a signal here, so check every frame.
-	_hold_or_release_band()
+	band.is_picking = performance.is_picking
+	band.is_playing = performance.is_playing
 
 
 func _physics_process(_delta: float) -> void:
@@ -135,7 +136,8 @@ func _physics_process(_delta: float) -> void:
 		return
 	for critter in _critters():
 		critter.show_prompt(not is_talking and not is_menu_open and not performance.is_active and not _is_resting() and band.characters.any(critter.can_talk_to))
-	if is_talking or is_menu_open or performance.is_active:
+	# The band may have walked into an exit during the song, so it waits out the rest before travelling.
+	if is_talking or is_menu_open or performance.is_active or _is_resting():
 		return
 	for exit: AreaExit in get_tree().get_nodes_in_group("area_exits"):
 		if area.is_ancestor_of(exit) and exit.holds(band.characters):
@@ -218,11 +220,9 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 		_disconnected[device] = true
 
 
-## Let the band walk, unless it talks, travels, picks a song or has the menu open. During a song only sticks and keys
-## walk.
+## Let the band walk, unless it talks, travels or has the menu open. Whether it picks a song or plays one is passed on
+## every frame in [method _process].
 func _hold_or_release_band() -> void:
-	band.is_picking = performance.is_picking
-	band.is_playing = performance.is_playing
 	band.set_physics_process(not (is_talking or is_menu_open or _is_travelling))
 
 

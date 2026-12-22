@@ -6,7 +6,8 @@ class_name Band extends Node3D
 ## spreads out, up to a limit. The band can be at most twice [constant MAX_SPREAD] wide and deep:
 ## the part of a step that would make it wider or deeper than that is dropped, so a player stops
 ## at the edge and can still walk along it or back. That holds between every two players, whether
-## they walk or stand still. While the band performs nobody walks.
+## they walk or stand still. While the band picks a song nobody walks; during a song gamepad buttons play
+## instead of walking.
 
 ## The camera's pitch, looking down, in degrees. It is low, so the giant grass reads as a forest.
 const CAMERA_PITCH := 26.0
