@@ -2,6 +2,7 @@ title: Two Notes (placeholder)
 artist: Nobody
 bpm: 100
 bpb: 4
+cue: 0 . 1 . 0 1 0
 audio:
     _: ./other.ogg
     drums: ./drums.ogg

@@ -112,6 +112,22 @@ func open(song: Song) -> void:
 
 ## Show the screen for [param song] with a slot for each of [param band], who keep the parts they had last time.
 func open_for_band(song: Song, band: Array[Player]) -> void:
+	_use_band(song, band)
+	for slot in _slots:
+		if slot != null:
+			slot.is_ready = false
+	_refresh()
+	show()
+
+
+## The players of [param band] ready to play [param song] without picking, each with the part they had last time.
+func players_for_band(song: Song, band: Array[Player]) -> Array[Player]:
+	_use_band(song, band)
+	return _players_of(_playing_slots())
+
+
+## Give each of [param band] a slot for [param song], keeping the slots of the band that had them last time.
+func _use_band(song: Song, band: Array[Player]) -> void:
 	if _band != band:
 		_band = band
 		_slots.fill(null)
@@ -123,10 +139,7 @@ func open_for_band(song: Song, band: Array[Player]) -> void:
 	self.song = song
 	for slot in _slots:
 		if slot != null:
-			slot.is_ready = false
 			slot.part_index = mini(slot.part_index, song.parts.size() - 1)
-	_refresh()
-	show()
 
 
 ## Remove everyone who joined.
@@ -215,8 +228,16 @@ func _start_if_ready() -> void:
 	var joined := _playing_slots()
 	if is_held or joined.is_empty() or not joined.all(func(slot): return slot.is_ready):
 		return
-	var players: Array[Player] = []
+	var players := _players_of(joined)
 	for slot: Slot in joined:
+		slot.is_ready = false
+	_refresh()
+	started.emit(players)
+
+
+func _players_of(slots: Array) -> Array[Player]:
+	var players: Array[Player] = []
+	for slot: Slot in slots:
 		var level = DIFFICULTIES[slot.difficulty_index]
 		var is_adaptive: bool = level == null
 		var difficulty: Difficulty.Level = Difficulty.ADAPTIVE_START if is_adaptive else level
@@ -224,9 +245,7 @@ func _start_if_ready() -> void:
 		var player := Player.new([slot.device], part, difficulty, is_adaptive)
 		player.number = _slots.find(slot) + 1
 		players.append(player)
-		slot.is_ready = false
-	_refresh()
-	started.emit(players)
+	return players
 
 
 func _on_joy_connection_changed(device: int, connected: bool) -> void:

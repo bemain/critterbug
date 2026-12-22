@@ -62,6 +62,7 @@ func _ready() -> void:
 	_shade.hide()
 	add_child(_shade)
 	_song_list.hide()
+	_song_list.shows_cues = true
 	_shade.add_child(_song_list)
 	_song_list.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_parts.hide()
@@ -85,6 +86,12 @@ func start(players: Array[Player]) -> void:
 	_players = players
 	_shade.show()
 	_show_songs()
+
+
+## Play [param song] with [param players] right away, each with the part they had last time, after the count-in.
+func play_now(song: Song, players: Array[Player]) -> void:
+	_players = players
+	_play(_parts.players_for_band(song, players))
 
 
 ## Stop picking, without playing.
