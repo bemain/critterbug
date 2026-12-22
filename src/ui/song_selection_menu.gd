@@ -4,6 +4,13 @@ extends Control
 signal back_pressed()
 signal song_selected(song: Song)
 
+## Whether each song shows its cue, the opening that starts it in the world.
+@export var shows_cues := false:
+	set(value):
+		shows_cues = value
+		if is_node_ready():
+			_show_songs()
+
 @onready var title_label: Label = $VBoxContainer/Label
 @onready var item_list: ItemList = $VBoxContainer/ItemList
 
@@ -20,7 +27,8 @@ func _show_songs() -> void:
 	title_label.text = "Select a song"
 	item_list.clear()
 	for song: Song in Songs.songs:
-		item_list.add_item(song.title)
+		var cue := FreePlay.cue_text(song) if shows_cues else ""
+		item_list.add_item(song.title if cue.is_empty() else "%s     %s" % [song.title, cue])
 	_focus_list()
 
 

@@ -2,6 +2,7 @@ title: In Treble
 artist: Erik lagerstedt
 bpm: 140
 bpb: 4
+cue: 2 2 0 . 2 . 3
 audio:
     _: ./other.mp3
     drums: ./drums.mp3

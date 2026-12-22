@@ -21,6 +21,10 @@ const PRESS_STRENGTH := 0.5
 ## [constant PRESS_STRENGTH] does not chatter.
 const RELEASE_STRENGTH := 0.3
 
+## Actions whose bindings don't play a lane, though a lane has them too. In the world the D-pad walks and A talks, so
+## only the shoulder buttons play there.
+var ignored_actions: Array[StringName] = []
+
 ## Which lanes are down on each device that has had a lane down.
 var _lanes_down: Dictionary[int, Array] = {}
 
@@ -38,10 +42,12 @@ static func strength(device: int, lane: int) -> float:
 
 
 ## How far [param action] is pressed on [param device], from 0 to 1, over all its bindings: keys for
-## the keyboard, buttons and axes for a joypad.
-static func action_strength(device: int, action: StringName) -> float:
+## the keyboard, buttons and axes for a joypad. Bindings that [param ignored_actions] also have don't count.
+static func action_strength(device: int, action: StringName, ignored_actions: Array[StringName] = []) -> float:
 	var result := 0.0
 	for binding: InputEvent in InputMap.action_get_events(action):
+		if ignored_actions.any(func(ignored: StringName): return InputMap.action_has_event(ignored, binding)):
+			continue
 		if device == KEYBOARD and binding is InputEventKey:
 			if Input.is_physical_key_pressed(binding.physical_keycode) or Input.is_key_pressed(binding.keycode):
 				result = 1.0
@@ -73,7 +79,7 @@ func _update(device: int, lane: int) -> void:
 		_lanes_down[device] = [false, false, false, false]
 	var was_down: bool = _lanes_down[device][lane]
 	# A trigger sends many motion events while it is pressed, so act on the lane going down or up.
-	var is_down := strength(device, lane) >= (RELEASE_STRENGTH if was_down else PRESS_STRENGTH)
+	var is_down := action_strength(device, "play_%d" % lane, ignored_actions) >= (RELEASE_STRENGTH if was_down else PRESS_STRENGTH)
 	if is_down == was_down:
 		return
 	_lanes_down[device][lane] = is_down

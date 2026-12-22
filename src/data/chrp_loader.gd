@@ -44,6 +44,9 @@ func _load(path: String, original_path: String, use_sub_threads: bool, cache_mod
 			["artist", var artist]: song.artist = artist as String
 			["bpm", var bpm]: song.bpm = int(bpm)
 			["bpb", var bpb]: song.bpb = int(bpb)
+			["cue", var cue]:
+				for step: String in (cue as String).split(" ", false):
+					song.cue.append(-1 if step == "." else int(step))
 			["audio", ..]:
 				while lines[line_n+1].begins_with("    "):
 					line_n += 1

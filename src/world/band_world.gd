@@ -14,6 +14,9 @@ extends Node3D
 ## picks a song and parts, plays, and walks on. A small hint names the button while they can. During a song the
 ## [WorldMenu] pauses it and can stop it. Every [SongListener] near the band hears what it played.
 ##
+## While the band could start a song, its players can also play freely on the shoulder buttons ([FreePlay]), and a
+## player who plays a song's cue starts that song for the band, with the parts they had last time.
+##
 ## Any player can open the [WorldMenu], except while the band travels or talks. The band stands still
 ## while it is open. Devices that no player has are ignored, with one exception: while every player's
 ## gamepad is disconnected, any device can open the menu and leave, also from a conversation, so
@@ -62,6 +65,9 @@ var is_talking: bool:
 ## Picks and plays the band's songs.
 var performance: WorldPerformance
 
+## Plays the lanes while no song is going on, and listens for cues.
+var _free_play: FreePlay
+
 ## When the band can talk and start a song again after the last one, in milliseconds of [method Time.get_ticks_msec].
 var _rest_until_ms := 0
 
@@ -99,6 +105,10 @@ func _ready() -> void:
 	performance = WorldPerformance.new()
 	add_child(performance)
 	performance.cancelled.connect(_hold_or_release_band)
+	_free_play = FreePlay.new()
+	_free_play.band = band
+	_free_play.cue_played.connect(_perform)
+	add_child(_free_play)
 	performance.ended.connect(func(song: Song, progress: float, is_finished: bool):
 		_rest_until_ms = Time.get_ticks_msec() + roundi(REST_S * 1000)
 		_hold_or_release_band()
@@ -114,6 +124,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_perform_hint.visible = _can_perform()
+	_free_play.is_listening = _can_perform()
 
 
 func _physics_process(_delta: float) -> void:
@@ -232,11 +243,14 @@ func _close_menu() -> void:
 	_hold_or_release_band()
 
 
-## Let the band pick a song and play it where it stands.
-func _perform() -> void:
+## Let the band pick a song and play it where it stands, or play [param song] right away.
+func _perform(song: Song = null) -> void:
 	var players: Array[Player] = []
 	players.assign(band.characters.map(func(c: BandCharacter): return c.player))
-	performance.start(players)
+	if song == null:
+		performance.start(players)
+	else:
+		performance.play_now(song, players)
 	_hold_or_release_band()
 
 

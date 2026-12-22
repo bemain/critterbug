@@ -24,6 +24,11 @@ var name: String:
 ## files.
 @export var audio_path: String
 
+## The opening the band plays in the world to start this song, one lane or rest per equal step: the lane from 0 to 3,
+## or -1 for a rest. Only the order of the lanes and the gaps between them count, not the tempo. Written in the .chrp
+## file's header as, for example, [code]cue: 2 2 0 . 2 . 3[/code]. Empty for a song with no cue.
+@export var cue: Array[int] = []
+
 ## The parts the user can select from when playing this song.
 @export var parts: Array[SongPart] = []
 
