@@ -41,9 +41,10 @@ var is_listening := false:
 
 var _lanes := LaneInput.new()
 var _matcher := CueMatcher.new(Songs.songs)
-## Each player number's sound player and sounds, by lane.
+## Each player number's sound player.
 var _voices: Dictionary[int, AudioStreamPlayer] = {}
-var _sounds: Dictionary[int, Array] = {}
+## Each creature's sounds, by lane. Made up front: making them takes long enough to delay a note.
+var _sounds: Array = []
 
 
 ## How [param song]'s cue is played, on a gamepad and on the keyboard, or "" if it has none.
@@ -59,6 +60,8 @@ func _ready() -> void:
 	_lanes.ignored_actions = [&"move_left", &"move_right", &"move_forward", &"move_back", &"ui_accept", &"ui_cancel"]
 	_lanes.lane_pressed.connect(_on_lane_pressed)
 	add_child(_lanes)
+	for creature in CREATURE_HZ.size():
+		_sounds.append(range(4).map(func(lane: int): return _make_sound(creature, lane)))
 
 
 func _on_lane_pressed(device: int, lane: int) -> void:
@@ -66,10 +69,8 @@ func _on_lane_pressed(device: int, lane: int) -> void:
 		return
 	for character in band.characters:
 		if character.player.accepts(device):
-			# Timed before playing: a player's first press also makes their sounds, which takes a while.
-			var time_s := Time.get_ticks_usec() / 1e6
 			_play(character, lane)
-			var song := _matcher.press(character.player.number, lane, time_s)
+			var song := _matcher.press(character.player.number, lane, Time.get_ticks_usec() / 1e6)
 			if song != null:
 				cue_played.emit(song)
 			return
@@ -81,8 +82,7 @@ func _play(character: BandCharacter, lane: int) -> void:
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
 		_voices[number] = voice
-		_sounds[number] = range(4).map(func(l: int): return _make_sound((number - 1) % CREATURE_HZ.size(), l))
-	_voices[number].stream = _sounds[number][lane]
+	_voices[number].stream = _sounds[(number - 1) % CREATURE_HZ.size()][lane]
 	_voices[number].play()
 	var note := Sprite3D.new()
 	note.texture = NoteNode.textures[lane]
