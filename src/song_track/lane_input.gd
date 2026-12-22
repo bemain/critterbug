@@ -42,10 +42,13 @@ static func strength(device: int, lane: int) -> float:
 
 
 ## How far [param action] is pressed on [param device], from 0 to 1, over all its bindings: keys for
-## the keyboard, buttons and axes for a joypad. Bindings that [param ignored_actions] also have don't count.
-static func action_strength(device: int, action: StringName, ignored_actions: Array[StringName] = []) -> float:
+## the keyboard, buttons and axes for a joypad. Bindings that [param ignored_actions] also have don't count, nor
+## joypad buttons if [param ignores_buttons].
+static func action_strength(device: int, action: StringName, ignored_actions: Array[StringName] = [], ignores_buttons := false) -> float:
 	var result := 0.0
 	for binding: InputEvent in InputMap.action_get_events(action):
+		if ignores_buttons and binding is InputEventJoypadButton:
+			continue
 		if ignored_actions.any(func(ignored: StringName): return InputMap.action_has_event(ignored, binding)):
 			continue
 		if device == KEYBOARD and binding is InputEventKey:

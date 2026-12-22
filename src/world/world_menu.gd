@@ -23,10 +23,10 @@ var _selected := 0
 var _labels: Array[Label] = []
 
 
-func _init(device: int, is_performing := false) -> void:
+func _init(device: int, is_playing := false) -> void:
 	self.device = device
 	_choices["Continue"] = continued
-	if is_performing:
+	if is_playing:
 		_choices["Stop playing"] = stop_chosen
 	_choices["Leave"] = leave_chosen
 	layer = 110  # The dialogue balloon is at 100.

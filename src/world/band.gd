@@ -6,7 +6,8 @@ class_name Band extends Node3D
 ## spreads out, up to a limit. The band can be at most twice [constant MAX_SPREAD] wide and deep:
 ## the part of a step that would make it wider or deeper than that is dropped, so a player stops
 ## at the edge and can still walk along it or back. That holds between every two players, whether
-## they walk or stand still. While the band performs nobody walks.
+## they walk or stand still. While the band picks a song nobody walks; during a song gamepad buttons play
+## instead of walking.
 
 ## The camera's pitch, looking down, in degrees. It is low, so the giant grass reads as a forest.
 const CAMERA_PITCH := 26.0
@@ -33,8 +34,11 @@ const SPAWN_SPACING := 0.8
 var characters: Array[BandCharacter] = []
 var camera: Camera3D
 
-## Whether the band is performing.
-var is_performing := false
+## Whether the band is choosing a song and parts. It stands still meanwhile.
+var is_picking := false
+
+## Whether a song is going on. The band walks with sticks and keys only, since the D-pad plays.
+var is_playing := false
 
 
 func _ready() -> void:
@@ -102,7 +106,7 @@ func _height() -> float:
 func _physics_process(delta: float) -> void:
 	if characters.is_empty():
 		return
-	if not is_performing:
+	if not is_picking:
 		_walk(delta)
 	_fit_view()
 	_frame(clampf(CAMERA_FOLLOW * delta, 0.0, 1.0))
@@ -111,7 +115,7 @@ func _physics_process(delta: float) -> void:
 ## Move every character the way their player pushes, within the band's limits.
 func _walk(delta: float) -> void:
 	for character in characters:
-		character.read_input()
+		character.read_input(is_playing)
 		var before := character.global_position
 		character.walk(_hold_in_frame(character, delta), delta)
 		var excess := _excess(character, character.global_position)

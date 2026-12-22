@@ -11,8 +11,9 @@ extends Node3D
 ## any player picks a choice. The band stands still while it lasts, and doesn't travel.
 ##
 ## Any player can also start a [WorldPerformance] where the band stands, with the [code]perform[/code] action: the band
-## picks a song and parts, plays, and walks on. A small hint names the button while they can. During a song the
-## [WorldMenu] pauses it and can stop it. Every [SongListener] near the band hears what it played.
+## picks a song and parts and plays it, walking with sticks and keys meanwhile. A small hint names the button while
+## they can. During a song the [WorldMenu] pauses it and can stop it. Every [SongListener] near the band when the song
+## ends hears what it played.
 ##
 ## While the band could start a song, its players can also play freely on the shoulder buttons ([FreePlay]), and a
 ## player who plays a song's cue starts that song for the band, with the parts they had last time.
@@ -125,6 +126,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_perform_hint.visible = _can_perform()
 	_free_play.is_listening = _can_perform()
+	# A song starts from the part picker without a signal here, so check every frame.
+	band.is_picking = performance.is_picking
+	band.is_playing = performance.is_playing
 
 
 func _physics_process(_delta: float) -> void:
@@ -132,7 +136,8 @@ func _physics_process(_delta: float) -> void:
 		return
 	for critter in _critters():
 		critter.show_prompt(not is_talking and not is_menu_open and not performance.is_active and not _is_resting() and band.characters.any(critter.can_talk_to))
-	if is_talking or is_menu_open or performance.is_active:
+	# The band may have walked into an exit during the song, so it waits out the rest before travelling.
+	if is_talking or is_menu_open or performance.is_active or _is_resting():
 		return
 	for exit: AreaExit in get_tree().get_nodes_in_group("area_exits"):
 		if area.is_ancestor_of(exit) and exit.holds(band.characters):
@@ -215,9 +220,9 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 		_disconnected[device] = true
 
 
-## Let the band walk, unless it talks, travels, performs or has the menu open.
+## Let the band walk, unless it talks, travels or has the menu open. Whether it picks a song or plays one is passed on
+## every frame in [method _process].
 func _hold_or_release_band() -> void:
-	band.is_performing = performance.is_active
 	band.set_physics_process(not (is_talking or is_menu_open or _is_travelling))
 
 
