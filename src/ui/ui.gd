@@ -12,6 +12,13 @@ var _band_combo: Label
 ## Where the players join: for a song, after it is chosen, or for Story.
 var _join_screen: JoinScreen
 
+## Where the players continue the saved story or start a new one.
+var _story_menu: StoryMenu
+
+## Whether the players chose a new story. The old one is only cleared when they enter the world, so they can still
+## change their minds in the join screen.
+var _is_new_story := false
+
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -31,6 +38,12 @@ func _ready() -> void:
 	add_child(_join_screen)
 	_join_screen.started.connect(_on_join_screen_started)
 	_join_screen.back_pressed.connect(_on_join_screen_back_pressed)
+	_story_menu = StoryMenu.new()
+	_story_menu.hide()
+	add_child(_story_menu)
+	_story_menu.continue_chosen.connect(_join_story.bind(false))
+	_story_menu.new_chosen.connect(_join_story.bind(true))
+	_story_menu.back_pressed.connect(leave_story)
 
 
 func _process(_delta: float) -> void:
@@ -80,6 +93,8 @@ func _on_join_screen_back_pressed() -> void:
 func _on_join_screen_started(players: Array[Player]) -> void:
 	_join_screen.hide()
 	if _join_screen.song == null:
+		if _is_new_story:
+			Story.start_new()
 		story_started.emit(players)
 	else:
 		song_manager.play(players)
@@ -87,11 +102,21 @@ func _on_join_screen_started(players: Array[Player]) -> void:
 
 func _on_main_menu_story_pressed() -> void:
 	$MainMenu.hide()
+	if Story.has_begun() or Story.problem != Story.Problem.NONE:
+		_story_menu.open()
+	else:
+		_join_story(false)
+
+
+func _join_story(is_new: bool) -> void:
+	_is_new_story = is_new
+	_story_menu.hide()
 	_join_screen.open(null)
 
 
 ## Back to the main menu from Story: everyone who joined leaves too.
 func leave_story() -> void:
+	_story_menu.hide()
 	_join_screen.hide()
 	_join_screen.clear()
 	$MainMenu.show()
