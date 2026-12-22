@@ -1,5 +1,6 @@
 class_name WorldMenu extends CanvasLayer
-## The small menu in the world: Continue, or Leave. It shows above everything else, also a conversation.
+## The small menu in the world: Continue, or Leave, and during a song also Stop playing. It shows above
+## everything else, also a conversation.
 ##
 ## Only the device that opened it drives it: up and down choose, confirm picks, and cancel or the
 ## button that opened it continues. It swallows every other device's presses while it is open. If
@@ -9,8 +10,11 @@ class_name WorldMenu extends CanvasLayer
 signal continued()
 ## Emitted when the band leaves the world.
 signal leave_chosen()
+## Emitted when the band stops the song it is playing.
+signal stop_chosen()
 
-const CHOICES: Array[String] = ["Continue", "Leave"]
+## Each choice's text and what it reports, from the top.
+var _choices: Dictionary[String, Signal] = {}
 
 ## The device that opened the menu.
 var device: int
@@ -19,8 +23,12 @@ var _selected := 0
 var _labels: Array[Label] = []
 
 
-func _init(device: int) -> void:
+func _init(device: int, is_performing := false) -> void:
 	self.device = device
+	_choices["Continue"] = continued
+	if is_performing:
+		_choices["Stop playing"] = stop_chosen
+	_choices["Leave"] = leave_chosen
 	layer = 110  # The dialogue balloon is at 100.
 
 
@@ -37,7 +45,7 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
 	margin.add_child(column)
-	for choice in CHOICES:
+	for choice in _choices:
 		var label := Label.new()
 		label.custom_minimum_size = Vector2(200, 0)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -57,9 +65,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_action("world_menu") or event.is_action("ui_cancel"):
 		_close(continued)
 	elif event.is_action("ui_accept"):
-		_close(leave_chosen if _selected == 1 else continued)
+		_close(_choices.values()[_selected])
 	elif event.is_action("ui_up") or event.is_action("ui_down"):
-		_selected = 1 - _selected
+		_selected = posmod(_selected + (-1 if event.is_action("ui_up") else 1), _choices.size())
 		_refresh()
 
 
@@ -76,5 +84,6 @@ func _close(outcome: Signal) -> void:
 
 
 func _refresh() -> void:
-	for i in CHOICES.size():
-		_labels[i].text = "< %s >" % CHOICES[i] if i == _selected else CHOICES[i]
+	for i in _choices.size():
+		var choice: String = _choices.keys()[i]
+		_labels[i].text = "< %s >" % choice if i == _selected else choice

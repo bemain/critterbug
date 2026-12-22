@@ -43,6 +43,11 @@ var beat_duration: float:
 const LABEL_POSITION := Vector2(-80, 490)
 const LABEL_WIDTH := 200.0
 
+## What the track covers around its origin, from its top to its one-line label, including the hit marker, in pixels.
+const BOUNDS := Rect2(-120, -40, 300, 560)
+## The colour behind the track when it lies over a picture.
+const BACKING_COLOR := Color(0.03, 0.07, 0.08, 0.6)
+
 ## The most recent position in the song reported.
 var last_position: float = -INF
 
@@ -52,8 +57,14 @@ var player: Player
 ## The player's number, from 1, shown with their part, score and combo.
 var player_number: int
 
+## Whether the label shows the player's score and combo, or only who plays which part.
+var shows_score := true
+
 ## Shows who plays this track, with their score and combo.
 var _label: Label
+
+## The dark shape behind the track, if it has one.
+var _backing: Polygon2D
 
 ## The node showing each note on the track.
 var _nodes: Dictionary[NoteData, NoteNode] = {}
@@ -83,6 +94,9 @@ func _process(_delta: float) -> void:
 	if player == null or player.stats == null:
 		_label.text = ""
 		return
+	if not shows_score:
+		_label.text = "P%d  %s" % [player_number, part.name.capitalize()]
+		return
 	var stats := player.stats
 	_label.text = "P%d  %s\nScore: %d\nCombo: %d  x%d" % [player_number, part.name.capitalize(), stats.score, stats.combo, Scoring.multiplier(stats.combo)]
 
@@ -100,6 +114,23 @@ func load_song(part: SongPart):
 func show_player(player: Player, number: int) -> void:
 	self.player = player
 	player_number = number
+
+
+## Shrink and move the whole track, with its label, into [param slot], in the parent's pixels, on a dark backing that
+## keeps the notes readable over a picture.
+func fit_into(slot: Rect2) -> void:
+	scale = Vector2.ONE * minf(slot.size.x / BOUNDS.size.x, slot.size.y / BOUNDS.size.y)
+	position = slot.position + (slot.size - BOUNDS.size * scale) / 2 - BOUNDS.position * scale
+	if _backing == null:
+		_backing = Polygon2D.new()
+		_backing.color = BACKING_COLOR
+		var edges := $Visuals/Dividers.get_children()
+		var right: PackedVector2Array = edges[0].points
+		var left: PackedVector2Array = edges[-1].points
+		left.reverse()
+		_backing.polygon = right + left
+		add_child(_backing)
+		move_child(_backing, 0)
 
 
 ## Show [param note], which has just come into play.

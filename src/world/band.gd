@@ -6,7 +6,7 @@ class_name Band extends Node3D
 ## spreads out, up to a limit. The band can be at most twice [constant MAX_SPREAD] wide and deep:
 ## the part of a step that would make it wider or deeper than that is dropped, so a player stops
 ## at the edge and can still walk along it or back. That holds between every two players, whether
-## they walk or stand still.
+## they walk or stand still. While the band performs nobody walks.
 
 ## The camera's pitch, looking down, in degrees. It is low, so the giant grass reads as a forest.
 const CAMERA_PITCH := 26.0
@@ -32,6 +32,9 @@ const SPAWN_SPACING := 0.8
 
 var characters: Array[BandCharacter] = []
 var camera: Camera3D
+
+## Whether the band is performing.
+var is_performing := false
 
 
 func _ready() -> void:
@@ -99,6 +102,14 @@ func _height() -> float:
 func _physics_process(delta: float) -> void:
 	if characters.is_empty():
 		return
+	if not is_performing:
+		_walk(delta)
+	_fit_view()
+	_frame(clampf(CAMERA_FOLLOW * delta, 0.0, 1.0))
+
+
+## Move every character the way their player pushes, within the band's limits.
+func _walk(delta: float) -> void:
 	for character in characters:
 		character.read_input()
 		var before := character.global_position
@@ -108,8 +119,6 @@ func _physics_process(delta: float) -> void:
 		# Sliding along a wall can bring back the part of a step that _hold_in_frame dropped.
 		if excess.x > was.x or excess.y > was.y:
 			character.global_position = before
-	_fit_view()
-	_frame(clampf(CAMERA_FOLLOW * delta, 0.0, 1.0))
 
 
 ## [param character]'s wanted velocity, without the part that would take it further than twice

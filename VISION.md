@@ -47,7 +47,8 @@ The plan lives on the Critterbug GitHub project, grouped by its Release field.
 | 0.1 Core gameplay | One player picks a song and an instrument and plays a whole song that feels good. |
 | 0.2 Couch co-op | 2–4 players on one screen each play a part of the same song. |
 | 0.3 World building | The band walks around a small 3D area together and meets a critter. |
-| 0.4 Songs change the world | One area, one critter, one mystery thread: the right song changes something and opens the way forward. |
+| 0.4 Painted art | The world and its critters look hand-painted. |
+| 0.5 Playing in the world | The band starts a song where it stands, the world can tell what was played, and progress is saved. |
 | Later | The full story, online play, solos and improvisation, the Steam release. |
 
 ## Open questions
