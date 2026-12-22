@@ -48,11 +48,11 @@ func _init(player: Player) -> void:
 	add_child(creature)
 
 
-## Read the player's device into [member wanted_velocity].
-func read_input() -> void:
+## Read the player's device into [member wanted_velocity]; see [method MoveInput.vector] for [param is_playing].
+func read_input(is_playing := false) -> void:
 	var push := Vector2.ZERO
 	for device: int in player.devices:
-		push += MoveInput.vector(device)
+		push += MoveInput.vector(device, is_playing)
 	push = push.limit_length(1.0)
 	wanted_velocity = Vector3(push.x, 0, push.y) * SPEED
 
