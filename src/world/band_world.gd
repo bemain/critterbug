@@ -255,6 +255,9 @@ func _talk(critter: Critter) -> void:
 	_hold_or_release_band()
 	add_child(_balloon)
 	_balloon.tree_exited.connect(func():
+		for state in critter.dialogue_states():
+			if state is SongListener:
+				state.mark_answered()
 		_balloon = null
 		_hold_or_release_band())
 	_balloon.start(critter.dialogue, critter.title, critter.dialogue_states())

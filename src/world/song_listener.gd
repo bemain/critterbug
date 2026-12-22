@@ -3,9 +3,9 @@ class_name SongListener extends Node3D
 ##
 ## It remembers what it heard as [Story] flags. A [Critter] with one as a child lets its dialogue file ask it directly:
 ## [codeblock]
-## if heard("in_treble")
+## if new_song() == "in_treble" and last_progress() == 1
 ##     Snail: You played it, all the way to the end!
-## elif last_song() == "in_treble"
+## elif new_song() == "in_treble"
 ##     Snail: You stopped! It was just getting good.
 ## [/codeblock]
 ## Songs go by [member Song.name]. Anything else can connect to [signal song_heard], or ask the same questions.
@@ -40,6 +40,7 @@ func hear(song: Song, progress: float, is_finished: bool) -> void:
 		return  # Stopped in the count-in, before there was anything to hear.
 	Story.set_flag(memory_name + "_last_song", song.name)
 	Story.set_flag(memory_name + "_last_progress", progress)
+	Story.set_flag(memory_name + "_answered", false)
 	if is_finished:
 		Story.set_flag(memory_name + "_heard_" + song.name)
 	song_heard.emit(song, progress, is_finished)
@@ -56,6 +57,18 @@ func heard(song_name: String) -> bool:
 func last_song() -> String:
 	var song_name: Variant = Story.flag(memory_name + "_last_song")
 	return song_name if song_name is String else ""
+
+
+## The name of the last song the band played near this, if this hasn't been talked to since, or "" otherwise. A critter
+## answers a song once this way, and then says what it usually says.
+func new_song() -> String:
+	return "" if Story.flag(memory_name + "_answered") else last_song()
+
+
+## Note that the band has talked to this since its last song, so [method new_song] has nothing new.
+func mark_answered() -> void:
+	if not last_song().is_empty() and not Story.flag(memory_name + "_answered"):
+		Story.set_flag(memory_name + "_answered", true)
 
 
 ## How much of [method last_song] the band played, from 0 to 1.
