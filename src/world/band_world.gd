@@ -117,7 +117,7 @@ func _physics_process(_delta: float) -> void:
 	if _is_travelling or band.characters.is_empty():
 		return
 	for critter in _critters():
-		critter.show_prompt(not is_talking and not is_menu_open and not performance.is_active and band.characters.any(critter.can_talk_to))
+		critter.show_prompt(not is_talking and not is_menu_open and not performance.is_active and not _is_resting() and band.characters.any(critter.can_talk_to))
 	if is_talking or is_menu_open or performance.is_active:
 		return
 	for exit: AreaExit in get_tree().get_nodes_in_group("area_exits"):
@@ -155,7 +155,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			performance.cancel()
 		return
-	if is_menu_open or _is_travelling or performance.is_active or not is_press or Time.get_ticks_msec() < _rest_until_ms:
+	if is_menu_open or _is_travelling or performance.is_active or not is_press or _is_resting():
 		return
 	if event.is_action_pressed("perform") and _is_in_band(device):
 		get_viewport().set_input_as_handled()
@@ -180,7 +180,12 @@ func _is_in_band(device: int) -> bool:
 
 ## Whether the band can start a performance now.
 func _can_perform() -> bool:
-	return not (band.characters.is_empty() or is_talking or is_menu_open or _is_travelling or performance.is_active)
+	return not (band.characters.is_empty() or is_talking or is_menu_open or _is_travelling or performance.is_active or _is_resting())
+
+
+## Whether a song has only just ended; see [constant REST_S].
+func _is_resting() -> bool:
+	return Time.get_ticks_msec() < _rest_until_ms
 
 
 ## Whether every player's device has disconnected. The keyboard never does.
